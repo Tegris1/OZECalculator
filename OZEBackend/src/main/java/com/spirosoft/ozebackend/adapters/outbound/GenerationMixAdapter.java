@@ -1,4 +1,4 @@
-package com.spirosoft.ozebackend.adapters.inbound;
+package com.spirosoft.ozebackend.adapters.outbound;
 
 import com.spirosoft.ozebackend.application.port.inbound.GenerationMixSource;
 import com.spirosoft.ozebackend.domain.model.GenerationSlot;

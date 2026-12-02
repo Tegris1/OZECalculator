@@ -1,6 +1,5 @@
 package com.spirosoft.ozebackend.adapters.outbound;
 
-import com.spirosoft.ozebackend.adapters.inbound.GenerationMixAdapter;
 import com.spirosoft.ozebackend.domain.model.GenerationSlot;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
