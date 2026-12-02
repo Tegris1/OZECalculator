@@ -1,7 +1,6 @@
-package com.spirosoft.ozebackend.adapters.outbound;
+package com.spirosoft.ozebackend.adapters.inbound;
 
-import com.fasterxml.jackson.annotation.JsonProperty;
-import com.spirosoft.ozebackend.application.port.outbound.GenerationMixSource;
+import com.spirosoft.ozebackend.application.port.inbound.GenerationMixSource;
 import com.spirosoft.ozebackend.domain.model.GenerationSlot;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.MediaType;
@@ -18,7 +17,7 @@ import java.util.Map;
 import java.util.TreeMap;
 
 @RequiredArgsConstructor
-public class GeneratorMixAdapter implements GenerationMixSource {
+public class GenerationMixAdapter implements GenerationMixSource {
     private static final DateTimeFormatter API_TIME =
             DateTimeFormatter.ofPattern("uuuu-MM-dd'T'HH:mm'Z'").withZone(ZoneOffset.UTC);
 

@@ -11,4 +11,11 @@ public record GenerationSlot (
 ){
     private static final Set<String> CLEAN_SOURCES =
             Set.of("biomass","nuclear","hydro","wind","solar");
+
+    public double cleanPercentage(){
+        return CLEAN_SOURCES.stream().mapToDouble(source ->
+                percentageBySource.getOrDefault(source,0f))
+                .sum();
+    }
+
 }
