@@ -1,41 +1,39 @@
 package com.spirosoft.ozebackend.application.usecase;
 
-import com.spirosoft.ozebackend.application.port.inbound.GenerationMixSource;
-import com.spirosoft.ozebackend.domain.model.GenerationSlot;
+import com.spirosoft.ozebackend.application.port.inbound.DailyGenerationMix;
+import com.spirosoft.ozebackend.application.port.inbound.FindDailyMix;
+import com.spirosoft.ozebackend.application.port.outbound.GenerationMixSource;
 import lombok.RequiredArgsConstructor;
 
-import java.time.*;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.OptionalDouble;
 
 @RequiredArgsConstructor
-public class GetDailyMix {
+public class GetDailyMix implements FindDailyMix {
+    private static final int DAY_COUNT = 3;
+
     private final GenerationMixSource generationMixSource;
     private final Clock clock;
-    private int daysCount = 3;
 
-    public List<List<GenerationSlot>> getSlotsForDays() {
+    @Override
+    public List<DailyGenerationMix> getSlotsForDays() {
         ZoneId london = ZoneId.of("Europe/London");
         LocalDate today = LocalDate.now(clock.withZone(london));
 
-        List<List<GenerationSlot>> slots = new ArrayList<>();
+        List<DailyGenerationMix> dailyMix = new ArrayList<>(DAY_COUNT);
 
-        for (int i = 0; i < daysCount; i++) {
+        for (int i = 0; i < DAY_COUNT; i++) {
             LocalDate day = today.plusDays(i);
 
             Instant from = day.atStartOfDay(london).toInstant();
             Instant to = day.plusDays(1).atStartOfDay(london).toInstant();
 
-            slots.add(generationMixSource.findSlots(from, to));
+            dailyMix.add(new DailyGenerationMix(day, generationMixSource.findSlots(from, to)));
         }
-        return slots;
-    }
-
-    private void CalculateDayAverage(List<GenerationSlot> slotsForDay){
-        OptionalDouble dailyCleanPercentage = slotsForDay.stream()
-                .mapToDouble(GenerationSlot::cleanPercentage)
-                .average();
-        System.out.println(dailyCleanPercentage);
+        return dailyMix;
     }
 }

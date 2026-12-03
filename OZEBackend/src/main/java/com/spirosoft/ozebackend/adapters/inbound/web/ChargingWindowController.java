@@ -20,12 +20,16 @@ public class ChargingWindowController {
 
     @GetMapping("/charging-window")
     public ResponseEntity<ChargingWindowResponse> getChargingWindow(
-            @RequestParam("hours") int hours){
+            @RequestParam("hours") int hours, @RequestParam("days") int days){
                 if(hours < 1 || hours > 6){
                     throw new ResponseStatusException(
                             HttpStatus.BAD_REQUEST, "hours must be between 1 and 6"
                     );
                 }
-                return findChargingWindow.execute(hours, presenter);
+                if(days <= 0 || days > 3){
+                    throw new ResponseStatusException
+                            (HttpStatus.BAD_REQUEST,"days cannot be negative");
+                }
+                return findChargingWindow.execute(hours, days, presenter);
     }
 }

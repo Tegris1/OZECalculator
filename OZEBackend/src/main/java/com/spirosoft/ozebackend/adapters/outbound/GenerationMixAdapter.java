@@ -1,6 +1,7 @@
 package com.spirosoft.ozebackend.adapters.outbound;
 
-import com.spirosoft.ozebackend.application.port.inbound.GenerationMixSource;
+import com.spirosoft.ozebackend.application.port.outbound.GenerationMixSource;
+import com.spirosoft.ozebackend.application.port.outbound.GenerationMixUnavailableException;
 import com.spirosoft.ozebackend.domain.model.GenerationSlot;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.MediaType;
@@ -62,11 +63,12 @@ public class GenerationMixAdapter implements GenerationMixSource {
                     .retrieve()
                     .body(GenerationResponse.class);
             if(response == null || response.data() == null){
-                throw new IllegalArgumentException("");//TODO:Implement error
+                throw new GenerationMixUnavailableException(
+                        "Generation provider returned a response without data");
             }
             return response;
         }catch (Error e){
-            throw new IllegalArgumentException("");//TODO:Implement error
+            throw new GenerationMixUnavailableException("Could not fetch generation data: " + e);//TODO:Implement error
         }
     }
     private record GenerationResponse(List<SlotResponse> data) {}

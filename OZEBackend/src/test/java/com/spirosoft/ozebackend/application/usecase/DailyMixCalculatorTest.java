@@ -1,12 +1,14 @@
 package com.spirosoft.ozebackend.application.usecase;
 
-import com.spirosoft.ozebackend.application.port.inbound.GenerationMixSource;
+import com.spirosoft.ozebackend.application.port.inbound.DailyGenerationMix;
+import com.spirosoft.ozebackend.application.port.outbound.GenerationMixSource;
 import com.spirosoft.ozebackend.domain.model.GenerationSlot;
 import org.junit.jupiter.api.Test;
 
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.List;
@@ -38,14 +40,18 @@ class DailyMixCalculatorTest {
             return fixtures.getOrDefault(from, List.of());
         };
 
-        List<List<GenerationSlot>> result = new GetDailyMix(source, clock).getSlotsForDays();
+        List<DailyGenerationMix> result = new GetDailyMix(source, clock).getSlotsForDays();
 
         assertEquals(List.of(
                 new DayRequest(firstMidnight, secondMidnight),
                 new DayRequest(secondMidnight, thirdMidnight),
                 new DayRequest(thirdMidnight, fourthMidnight)
         ), requests);
-        assertEquals(List.of(List.of(firstDay), List.of(), List.of(thirdDay)), result);
+        assertEquals(List.of(
+                new DailyGenerationMix(LocalDate.of(2026, 3, 28), List.of(firstDay)),
+                new DailyGenerationMix(LocalDate.of(2026, 3, 29), List.of()),
+                new DailyGenerationMix(LocalDate.of(2026, 3, 30), List.of(thirdDay))
+        ), result);
     }
 
     private record DayRequest(Instant from, Instant to) {}
