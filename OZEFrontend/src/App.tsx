@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
-import { DailyMixError, fetchDailyMix } from './dailyMix';
-import type { DailyMix, DailyMixErrorCode } from './dailyMix';
+import { DailyMixError, fetchDailyMix } from './api/dailyMix';
+import type { DailyMix, DailyMixErrorCode } from './api/dailyMix';
 import { formatters, messages } from './i18n';
 import type { Language } from './i18n';
 import ChargingWindowForm from './ChargingWindowForm';

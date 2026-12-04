@@ -1,5 +1,5 @@
-import { LONDON } from './dailyMix';
-import type { DailyMixErrorCode } from './dailyMix';
+import type { DailyMixErrorCode } from './api/dailyMix';
+import { LONDON } from './londonTime';
 
 const english = {
   title: 'Electricity generation mix',
