@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { KeyboardEvent, PointerEvent } from 'react';
-import type { DailyMix, GenerationSlot } from './api/dailyMix';
-import { formatters, messages } from './i18n';
-import type { Language } from './i18n';
-import { DAY_IN_MS, londonMidnight } from './londonTime';
+import type { DailyMix, GenerationSlot } from '../api/dailyMix';
+import { formatters, messages } from '../i18n';
+import type { Language } from '../i18n';
+import { DAY_IN_MS, londonMidnight } from '../londonTime';
 
 const sourceStyles = [
   { key: 'coal', color: '#985860' },

@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
-import { fetchChargingWindow } from './api/chargingWindow';
-import type { ChargingWindowResult } from './api/chargingWindow';
-import { formatters, messages } from './i18n';
-import type { Language } from './i18n';
+import { fetchChargingWindow } from '../api/chargingWindow';
+import type { ChargingWindowResult } from '../api/chargingWindow';
+import { formatters, messages } from '../i18n';
+import type { Language } from '../i18n';
 
 type Lookup = ChargingWindowResult | { status: 'idle' | 'loading' };
 
