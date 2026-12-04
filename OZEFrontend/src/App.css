@@ -161,6 +161,52 @@ a { color: var(--accent); text-underline-offset: 0.18em; }
   padding: 0.34rem 0.68rem;
 }
 
+.charging-card { margin-top: 1.5rem; }
+.charging-body { padding: 0 clamp(1rem, 3vw, 2rem) clamp(1rem, 3vw, 1.9rem); }
+
+.charging-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 0.75rem;
+}
+
+.charging-form label {
+  display: grid;
+  gap: 0.35rem;
+  width: min(100%, 12rem);
+  font-size: 0.9rem;
+  font-weight: 630;
+}
+
+.charging-form select {
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0.5rem 0.65rem;
+  border: 1px solid #bdcdbf;
+  border-radius: 0.55rem;
+  background: #fefffd;
+  color: inherit;
+  font: inherit;
+  font-weight: 400;
+}
+
+.charging-message { margin: 0.85rem 0 0; line-height: 1.5; }
+
+.charging-result dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: 0.85rem 1rem;
+  margin: 1rem 0 0;
+  padding: 0.95rem 1rem;
+  border: 1px solid var(--card-border);
+  border-radius: 0.65rem;
+  background: #f3f5f0;
+}
+
+.charging-result dt { color: var(--text-muted); font-size: 0.875rem; }
+.charging-result dd { margin: 0.25rem 0 0; font-weight: 630; font-variant-numeric: tabular-nums; }
+
 .plot-frame {
   position: relative;
   height: clamp(19rem, 35vw, 29rem);

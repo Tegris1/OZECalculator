@@ -14,6 +14,7 @@ public class EnergySecurityConfiguration {
     SecurityFilterChain energySecurityFilterChain(HttpSecurity http) throws Exception {
         return http.authorizeHttpRequests(requests -> requests
                         .requestMatchers(HttpMethod.GET, "/api/getMix").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/energy/charging-window").permitAll()
                         .anyRequest().authenticated())
                 .formLogin(withDefaults())
                 .httpBasic(withDefaults())

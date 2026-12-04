@@ -19,6 +19,19 @@ const english = {
   chartLabel: 'Generation share by source. Use the left and right arrow keys to inspect each half hour.',
   legendLabel: 'Generation sources',
   gaps: 'Blank sections indicate unavailable data.',
+  charging: {
+    heading: 'Optimal charging window',
+    horizon: 'Search the next three days.',
+    duration: 'Charging duration',
+    search: 'Find charging window',
+    searching: 'Searching…',
+    start: 'Start charging',
+    end: 'Finish charging',
+    cleanShare: 'Average clean energy share',
+    empty: 'No continuous charging window of this length is available in the next three days.',
+    unavailable: 'The charging window could not be calculated. Please try again.',
+    invalidResponse: 'The backend returned an unexpected charging window.',
+  },
   errors: {
     accessDenied: 'The backend denied access to the generation mix.',
     unavailable: 'The generation mix is temporarily unavailable. Please try again.',
@@ -56,6 +69,19 @@ const polish: typeof english = {
   chartLabel: 'Udział poszczególnych źródeł w produkcji energii. Użyj strzałek w lewo i w prawo, aby przeglądać dane co pół godziny.',
   legendLabel: 'Źródła energii',
   gaps: 'Puste miejsca oznaczają brak danych.',
+  charging: {
+    heading: 'Najlepszy czas ładowania',
+    horizon: 'Wyszukaj w ciągu najbliższych trzech dni.',
+    duration: 'Czas ładowania',
+    search: 'Znajdź termin ładowania',
+    searching: 'Wyszukiwanie…',
+    start: 'Początek ładowania',
+    end: 'Koniec ładowania',
+    cleanShare: 'Średni udział czystej energii',
+    empty: 'W ciągu najbliższych trzech dni nie ma ciągłego okresu ładowania o tej długości.',
+    unavailable: 'Nie udało się wyznaczyć terminu ładowania. Spróbuj ponownie.',
+    invalidResponse: 'Serwer zwrócił termin ładowania w nieoczekiwanym formacie.',
+  },
   errors: {
     accessDenied: 'Serwer odmówił dostępu do danych o produkcji energii.',
     unavailable: 'Dane o produkcji energii są chwilowo niedostępne. Spróbuj ponownie.',
@@ -90,6 +116,7 @@ function createFormatters(locale: string) {
       day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: LONDON, timeZoneName: 'short',
     }),
     percentage: new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 1 }),
+    hour: new Intl.NumberFormat(locale, { style: 'unit', unit: 'hour', unitDisplay: 'long' }),
   };
 }
 

@@ -3,6 +3,7 @@ import { DailyMixError, fetchDailyMix } from './dailyMix';
 import type { DailyMix, DailyMixErrorCode } from './dailyMix';
 import { formatters, messages } from './i18n';
 import type { Language } from './i18n';
+import ChargingWindowForm from './ChargingWindowForm';
 import MixChart from './MixChart';
 import './App.css';
 
@@ -128,6 +129,7 @@ export default function App() {
             {hasSlots && <span>{copy.inspect}</span>}
           </footer>
         </section>
+        <ChargingWindowForm language={language} />
       </main>
     </>
   );
