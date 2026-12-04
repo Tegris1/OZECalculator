@@ -1,30 +1,25 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { KeyboardEvent, PointerEvent } from 'react';
-import { DAY_IN_MS, LONDON, londonMidnight } from './dailyMix';
+import { DAY_IN_MS, londonMidnight } from './dailyMix';
 import type { DailyMix, GenerationSlot } from './dailyMix';
+import { formatters, messages } from './i18n';
+import type { Language } from './i18n';
 
 const sourceStyles = [
-  { key: 'coal', name: 'Coal', color: '#985860' },
-  { key: 'oil', name: 'Oil', color: '#cc7585' },
-  { key: 'gas', name: 'Gas', color: '#8968a7' },
-  { key: 'nuclear', name: 'Nuclear', color: '#29928c' },
-  { key: 'imports', name: 'Imports', color: '#a3aebd' },
-  { key: 'hydro', name: 'Hydropower', color: '#6295c2' },
-  { key: 'wind', name: 'Wind', color: '#426fa2' },
-  { key: 'solar', name: 'Solar', color: '#e49968' },
-  { key: 'biomass', name: 'Biomass', color: '#ab885f' },
-  { key: 'other', name: 'Other', color: '#7d9d70' },
+  { key: 'coal', color: '#985860' },
+  { key: 'oil', color: '#cc7585' },
+  { key: 'gas', color: '#8968a7' },
+  { key: 'nuclear', color: '#29928c' },
+  { key: 'imports', color: '#a3aebd' },
+  { key: 'hydro', color: '#6295c2' },
+  { key: 'wind', color: '#426fa2' },
+  { key: 'solar', color: '#e49968' },
+  { key: 'biomass', color: '#ab885f' },
+  { key: 'other', color: '#7d9d70' },
 ];
 
 const extraColors = ['#718070', '#c4a351', '#ac7892', '#7283ae'];
 const knownSourceKeys = new Set(sourceStyles.map(({ key }) => key));
-const dayLabel = new Intl.DateTimeFormat('en-GB', {
-  day: 'numeric', month: 'short', timeZone: 'UTC',
-});
-const slotLabel = new Intl.DateTimeFormat('en-GB', {
-  day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: LONDON, timeZoneName: 'short',
-});
-const percentageLabel = new Intl.NumberFormat('en-GB', { maximumFractionDigits: 1 });
 
 type StackedSlot = GenerationSlot & {
   from: number;
@@ -39,7 +34,6 @@ function prepareChart(days: DailyMix[]) {
   const extraSources = Array.from(sourceKeys).filter((key) => !knownSourceKeys.has(key));
   sources.push(...extraSources.map((key, index) => ({
     key,
-    name: key.replace(/[_-]/g, ' ').replace(/^./, (letter) => letter.toUpperCase()),
     color: extraColors[index % extraColors.length],
   })));
 
@@ -67,7 +61,7 @@ function prepareChart(days: DailyMix[]) {
     const utcDate = Date.parse(date);
     return {
       date,
-      label: dayLabel.format(utcDate),
+      utcDate,
       from: londonMidnight(utcDate),
       to: londonMidnight(utcDate + DAY_IN_MS),
     };
@@ -105,11 +99,13 @@ function spaceLabels(anchors: number[], top: number, bottom: number) {
   return positions;
 }
 
-export default function MixChart({ days }: { days: DailyMix[] }) {
+export default function MixChart({ days, language }: { days: DailyMix[]; language: Language }) {
   const frame = useRef<HTMLDivElement>(null);
   const [dimensions, setDimensions] = useState({ width: 0, height: 0 });
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
   const { calendar, segments, slots, sources, maxShare } = useMemo(() => prepareChart(days), [days]);
+  const copy = messages[language];
+  const { day: dayLabel, slot: slotLabel, percentage: percentageLabel } = formatters[language];
 
   useEffect(() => {
     const element = frame.current;
@@ -127,7 +123,7 @@ export default function MixChart({ days }: { days: DailyMix[] }) {
   const to = calendar[calendar.length - 1].to;
   const sideLabels = width >= 720 && sources.length <= 13;
   const left = 51;
-  const right = Math.max(left + 1, width - (sideLabels ? 148 : 12));
+  const right = Math.max(left + 1, width - (sideLabels ? 168 : 12));
   const top = 14;
   const bottom = Math.max(top + 1, height - 33);
   const x = (time: number) => left + ((time - from) / (to - from)) * (right - left);
@@ -136,9 +132,13 @@ export default function MixChart({ days }: { days: DailyMix[] }) {
   const activeX = active ? x((active.from + active.to) / 2) : 0;
   const hasGaps = segments.length > 1 || slots[0].from > from || last.to < to;
 
-  const labels = sources.map((source, index) => {
+  const sourceNames: Record<string, string> = copy.sources;
+  const labels = sources.map(({ key, color }, index) => {
     const { upper, lower } = last.layers[index];
-    return { ...source, anchor: y((upper + lower) / 2) };
+    const name = Object.hasOwn(sourceNames, key)
+      ? sourceNames[key]
+      : key.replace(/[_-]/g, ' ').replace(/^./, (letter) => letter.toUpperCase());
+    return { key, name, color, anchor: y((upper + lower) / 2) };
   }).reverse();
   const labelPositions = spaceLabels(labels.map(({ anchor }) => anchor), top + 8, bottom - 6);
   const lineStart = x(last.to) >= right - 28 ? x(last.to) : right;
@@ -174,7 +174,8 @@ export default function MixChart({ days }: { days: DailyMix[] }) {
         className="plot-frame"
         ref={frame}
         tabIndex={0}
-        aria-label="Generation share by source. Use the left and right arrow keys to inspect each half hour."
+        role="group"
+        aria-label={copy.chartLabel}
         onKeyDown={inspectKeyboard}
         onBlur={() => setActiveIndex(null)}
         onPointerMove={inspectPointer}
@@ -186,13 +187,13 @@ export default function MixChart({ days }: { days: DailyMix[] }) {
             {[0, 25, 50, 75, 100].map((share) => (
               <g key={share}>
                 <line className={share === 0 ? 'axis-line' : 'grid-line'} x1={left} x2={right} y1={y(share)} y2={y(share)} />
-                <text className="axis-text" x={left - 10} y={y(share)} textAnchor="end" dominantBaseline="middle">{share}%</text>
+                <text className="axis-text" x={left - 10} y={y(share)} textAnchor="end" dominantBaseline="middle">{percentageLabel.format(share / 100)}</text>
               </g>
             ))}
             {calendar.map((day) => (
               <g key={day.date}>
                 <line className="grid-line" x1={x(day.from)} x2={x(day.from)} y1={top} y2={bottom} />
-                <text className="axis-text" x={x((day.from + day.to) / 2)} y={bottom + 25} textAnchor="middle">{day.label}</text>
+                <text className="axis-text" x={x((day.from + day.to) / 2)} y={bottom + 25} textAnchor="middle">{dayLabel.format(day.utcDate)}</text>
               </g>
             ))}
             <line className="grid-line" x1={right} x2={right} y1={top} y2={bottom} />
@@ -220,7 +221,7 @@ export default function MixChart({ days }: { days: DailyMix[] }) {
                 return (
                   <div key={key}>
                     <dt><span className="swatch" style={{ backgroundColor: color }} />{name}</dt>
-                    <dd>{share === undefined ? '—' : `${percentageLabel.format(share)}%`}</dd>
+                    <dd>{share === undefined ? '—' : percentageLabel.format(share / 100)}</dd>
                   </div>
                 );
               })}
@@ -229,13 +230,13 @@ export default function MixChart({ days }: { days: DailyMix[] }) {
         )}
       </div>
       {!sideLabels && (
-        <ul className="chart-legend" aria-label="Generation sources">
+        <ul className="chart-legend" aria-label={copy.legendLabel}>
           {labels.map(({ key, name, color }) => (
             <li key={key}><span className="swatch" style={{ backgroundColor: color }} />{name}</li>
           ))}
         </ul>
       )}
-      {hasGaps && <p className="chart-note">Blank sections indicate unavailable data.</p>}
+      {hasGaps && <p className="chart-note">{copy.gaps}</p>}
     </>
   );
 }

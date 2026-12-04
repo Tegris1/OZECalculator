@@ -9,6 +9,17 @@ export type DailyMix = {
   slots: GenerationSlot[];
 };
 
+export type DailyMixErrorCode = 'accessDenied' | 'unavailable' | 'invalidResponse';
+
+export class DailyMixError extends Error {
+  readonly code: DailyMixErrorCode;
+
+  constructor(code: DailyMixErrorCode) {
+    super(code);
+    this.code = code;
+  }
+}
+
 export const LONDON = 'Europe/London';
 export const DAY_IN_MS = 86_400_000;
 
@@ -44,14 +55,14 @@ export async function fetchDailyMix(signal: AbortSignal): Promise<DailyMix[]> {
 
   if (!response.ok) {
     if (response.status === 401 || response.status === 403) {
-      throw new Error('The backend denied access to the generation mix.');
+      throw new DailyMixError('accessDenied');
     }
-    throw new Error('The generation mix is temporarily unavailable. Please try again.');
+    throw new DailyMixError('unavailable');
   }
 
   const data: unknown = await response.json().catch(() => undefined);
   if (!Array.isArray(data) || !data.every(isDailyMix)) {
-    throw new Error('The backend returned an unexpected generation mix.');
+    throw new DailyMixError('invalidResponse');
   }
   return data;
 }
