@@ -7,6 +7,9 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
 
@@ -19,12 +22,18 @@ public class AccountEntity {
     private Long id;
 
     @Column(nullable = false, length = 100)
+    @NotBlank(message = "{auth.username.required}")
+    @Size(max = 100, message = "{auth.username.length}")
     private String username;
 
     @Column(nullable = false, unique = true, length = 254)
+    @NotBlank(message = "{auth.email.required}")
+    @Email(message = "{auth.email.invalid}")
+    @Size(max = 254, message = "{auth.email.length}")
     private String email;
 
     @Column(name = "password_hash", nullable = false, length = 60)
+    @NotBlank(message = "{auth.password.required}")
     private String passwordHash;
 
     AccountEntity(String username, String email, String passwordHash) {

@@ -1,6 +1,7 @@
 package com.spirosoft.ozebackend.auth.application.usecase;
 
 import com.spirosoft.ozebackend.auth.application.port.inbound.AuthenticateToken;
+import com.spirosoft.ozebackend.auth.application.port.inbound.GetAccountProfile;
 import com.spirosoft.ozebackend.auth.application.port.inbound.Login;
 import com.spirosoft.ozebackend.auth.application.port.inbound.RegisterAccount;
 import com.spirosoft.ozebackend.auth.application.port.outbound.AccountStore;
@@ -11,7 +12,7 @@ import com.spirosoft.ozebackend.auth.domain.model.Account;
 
 import java.util.Optional;
 
-public class AuthService implements RegisterAccount, Login, AuthenticateToken {
+public class AuthService implements RegisterAccount, Login, AuthenticateToken, GetAccountProfile {
     private final AccountStore accounts;
     private final PasswordHasher passwords;
     private final CredentialVerifier credentials;
@@ -42,5 +43,11 @@ public class AuthService implements RegisterAccount, Login, AuthenticateToken {
                 .map(Account::normalizeEmail)
                 .flatMap(accounts::findByEmail)
                 .map(Account::email);
+    }
+
+    @Override
+    public Optional<Profile> findByEmail(String authenticatedEmail) {
+        return accounts.findByEmail(Account.normalizeEmail(authenticatedEmail))
+                .map(account -> new Profile(account.username(), account.email()));
     }
 }
