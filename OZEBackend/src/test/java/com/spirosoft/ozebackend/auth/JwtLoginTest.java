@@ -100,6 +100,26 @@ class JwtLoginTest {
     }
 
     @Test
+    void registrationReportsPolishMessagesForBlankFields() throws Exception {
+        mvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON).content("""
+                {"username":"","email":"","password":""}
+                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.username").value("Nazwa użytkownika jest wymagana"))
+                .andExpect(jsonPath("$.email").value("Adres e-mail jest wymagany"))
+                .andExpect(jsonPath("$.password").value("Hasło nie może być puste"));
+    }
+
+    @Test
+    void registrationReportsInvalidEmail() throws Exception {
+        mvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON).content("""
+                {"username":"Rider","email":"invalid","password":"example-test-password"}
+                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.email").value("Podaj poprawny adres e-mail"));
+    }
+
+    @Test
     void duplicateEmailReturnsConflict() throws Exception {
         when(accounts.create(eq("Rider"), eq(EMAIL), anyString()))
                 .thenThrow(new EmailAlreadyRegisteredException(null));
@@ -124,6 +144,14 @@ class JwtLoginTest {
         mvc.perform(get(AUTHENTICATED_PATH).header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
                 .andExpect(status().isOk())
                 .andExpect(content().string(EMAIL));
+        mvc.perform(get("/api/auth/me").param("email", "another@example.com")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(header().string(HttpHeaders.CACHE_CONTROL, "no-store"))
+                .andExpect(jsonPath("$.username").value("Rider"))
+                .andExpect(jsonPath("$.email").value(EMAIL))
+                .andExpect(jsonPath("$.passwordHash").doesNotHaveJsonPath());
+        mvc.perform(get("/api/auth/me")).andExpect(status().isUnauthorized());
         mvc.perform(get(AUTHENTICATED_PATH)).andExpect(status().isUnauthorized());
         when(accounts.findByEmail(EMAIL)).thenReturn(Optional.empty());
         mvc.perform(get(AUTHENTICATED_PATH).header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
@@ -149,6 +177,8 @@ class JwtLoginTest {
                 .compact();
         for (String token : List.of(wrongSignature, expired, "malformed")) {
             mvc.perform(get(AUTHENTICATED_PATH).header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
+                    .andExpect(status().isUnauthorized());
+            mvc.perform(get("/api/auth/me").header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
                     .andExpect(status().isUnauthorized());
         }
     }
