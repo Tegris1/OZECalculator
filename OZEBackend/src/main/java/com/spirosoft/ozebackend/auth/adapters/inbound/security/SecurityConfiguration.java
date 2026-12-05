@@ -25,7 +25,8 @@ public class SecurityConfiguration {
                 .authorizeHttpRequests(requests -> requests
                         .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/auth/register", "/api/auth/login").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/api/getMix", "/api/energy/charging-window").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/getMix", "/api/energy/charging-window",
+                                "/api/chargers", "/api/chargers/reservations").permitAll()
                         .anyRequest().authenticated())
                 .addFilterBefore(new JwtAuthenticationFilter(authenticateToken), UsernamePasswordAuthenticationFilter.class)
                 .build();
