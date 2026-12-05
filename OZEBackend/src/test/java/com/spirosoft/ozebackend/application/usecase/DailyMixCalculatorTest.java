@@ -1,8 +1,9 @@
 package com.spirosoft.ozebackend.application.usecase;
 
-import com.spirosoft.ozebackend.application.port.inbound.DailyGenerationMix;
-import com.spirosoft.ozebackend.application.port.outbound.GenerationMixSource;
-import com.spirosoft.ozebackend.domain.model.GenerationSlot;
+import com.spirosoft.ozebackend.energy.application.port.inbound.DailyGenerationMix;
+import com.spirosoft.ozebackend.energy.application.port.outbound.GenerationMixSource;
+import com.spirosoft.ozebackend.energy.application.usecase.GetDailyMix;
+import com.spirosoft.ozebackend.energy.domain.model.GenerationSlot;
 import org.junit.jupiter.api.Test;
 
 import java.time.Clock;

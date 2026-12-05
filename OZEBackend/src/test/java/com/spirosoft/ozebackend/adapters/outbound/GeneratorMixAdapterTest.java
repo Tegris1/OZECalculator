@@ -1,6 +1,7 @@
 package com.spirosoft.ozebackend.adapters.outbound;
 
-import com.spirosoft.ozebackend.domain.model.GenerationSlot;
+import com.spirosoft.ozebackend.energy.adapters.outbound.GenerationMixAdapter;
+import com.spirosoft.ozebackend.energy.domain.model.GenerationSlot;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.client.MockRestServiceServer;
