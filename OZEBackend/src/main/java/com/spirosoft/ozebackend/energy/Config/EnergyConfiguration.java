@@ -1,11 +1,11 @@
 package com.spirosoft.ozebackend.energy.Config;
 
 import com.spirosoft.ozebackend.energy.adapters.outbound.GenerationMixAdapter;
-import com.spirosoft.ozebackend.energy.application.port.inbound.FindDailyMix;
 import com.spirosoft.ozebackend.energy.application.port.outbound.GenerationMixSource;
 import com.spirosoft.ozebackend.energy.application.usecase.GetDailyMix;
 import com.spirosoft.ozebackend.energy.application.usecase.GetOptimalChargingWindow;
 import com.spirosoft.ozebackend.energy.domain.service.ChargingWindowCalculator;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.web.client.RestClient;
@@ -25,8 +25,8 @@ public class EnergyConfiguration {
     }
 
     @Bean
-    GenerationMixSource generationMixSource(){
-        var client = RestClient.create("https://api.carbonintensity.org.uk");
+    GenerationMixSource generationMixSource(@Value("${energy.carbon-intensity.base-url}") String baseUrl) {
+        var client = RestClient.create(baseUrl);
         return new GenerationMixAdapter(client);
     }
 
@@ -40,7 +40,7 @@ public class EnergyConfiguration {
     }
 
     @Bean
-    FindDailyMix dailyMix(GenerationMixSource source, Clock clock) {
+    GetDailyMix dailyMix(GenerationMixSource source, Clock clock) {
         return new GetDailyMix(source, clock);
     }
 }

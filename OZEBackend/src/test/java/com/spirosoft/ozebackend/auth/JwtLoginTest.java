@@ -10,9 +10,12 @@ import com.spirosoft.ozebackend.auth.domain.model.Account;
 import com.spirosoft.ozebackend.auth.domain.model.EmailAlreadyRegisteredException;
 import com.spirosoft.ozebackend.energy.adapters.inbound.web.ChargingWindowController;
 import com.spirosoft.ozebackend.energy.adapters.inbound.web.ChargingWindowHttpPresenter;
+import com.spirosoft.ozebackend.energy.adapters.inbound.web.DailyGenerationSummaryController;
 import com.spirosoft.ozebackend.energy.adapters.inbound.web.DailyMixController;
 import com.spirosoft.ozebackend.energy.application.port.inbound.FindChargingWindow;
+import com.spirosoft.ozebackend.energy.application.port.inbound.FindDailyGenerationSummary;
 import com.spirosoft.ozebackend.energy.application.port.inbound.FindDailyMix;
+import com.spirosoft.ozebackend.energy.domain.model.DailyGenerationSummary;
 import io.jsonwebtoken.Jwts;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -33,9 +36,11 @@ import tools.jackson.databind.json.JsonMapper;
 import javax.crypto.SecretKey;
 import java.security.Principal;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.Base64;
 import java.util.Date;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -52,7 +57,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@WebMvcTest({AuthController.class, DailyMixController.class, ChargingWindowController.class})
+@WebMvcTest({AuthController.class, DailyMixController.class, ChargingWindowController.class,
+        DailyGenerationSummaryController.class})
 @Import({AuthConfiguration.class, SecurityConfiguration.class, JwtTokenAdapter.class, SpringCredentialVerifier.class,
         ChargingWindowHttpPresenter.class, JwtLoginTest.ProtectedEndpoint.class})
 class JwtLoginTest {
@@ -72,6 +78,9 @@ class JwtLoginTest {
 
     @MockitoBean
     private FindDailyMix findDailyMix;
+
+    @MockitoBean
+    private FindDailyGenerationSummary summaries;
 
     @MockitoBean
     private FindChargingWindow findChargingWindow;
@@ -187,9 +196,23 @@ class JwtLoginTest {
     void energyEndpointsRemainPublic() throws Exception {
         when(findDailyMix.getSlotsForDays()).thenReturn(List.of());
         doReturn(ResponseEntity.noContent().build()).when(findChargingWindow).execute(anyInt(), anyInt(), any());
+        LocalDate date = LocalDate.of(2026, 12, 5);
+        when(summaries.find(Optional.of(date)))
+                .thenReturn(Optional.of(new DailyGenerationSummary(date, Map.of("wind", 60.0, "gas", 40.0), 60.0)));
         mvc.perform(get("/api/getMix")).andExpect(status().isOk());
         mvc.perform(get("/api/energy/charging-window").param("hours", "1").param("days", "1"))
                 .andExpect(status().isNoContent());
+        mvc.perform(get("/api/energy/daily-mix").param("date", date.toString()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.date").value(date.toString()))
+                .andExpect(jsonPath("$.percentageBySource.wind").value(60.0));
+        mvc.perform(get("/api/energy/daily-clean-percentage").param("date", date.toString()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.date").value(date.toString()))
+                .andExpect(jsonPath("$.cleanPercentage").value(60.0));
+        mvc.perform(get("/api/energy/daily-mix")).andExpect(status().isNoContent());
+        mvc.perform(get("/api/energy/daily-clean-percentage").param("date", "invalid"))
+                .andExpect(status().isBadRequest());
     }
 
     private void stubAccount() {
