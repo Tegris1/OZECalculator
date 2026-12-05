@@ -4,6 +4,7 @@ import type { DailyMix, DailyMixErrorCode } from '../api/dailyMix';
 import { formatters, messages } from '../i18n';
 import type { Language } from '../i18n';
 import MixChart from './MixChart';
+import './GenerationMixSection.css';
 
 type MixRequest =
   | { status: 'loading' }

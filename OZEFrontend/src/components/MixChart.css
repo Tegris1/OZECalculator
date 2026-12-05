@@ -1,0 +1,58 @@
+.plot-frame {
+  position: relative;
+  height: clamp(19rem, 35vw, 29rem);
+  margin-inline: clamp(0.35rem, 1.8vw, 1.15rem);
+  outline-offset: -2px;
+}
+
+.plot { display: block; width: 100%; height: 100%; }
+.axis-line { stroke: #a6b6c1; stroke-width: 1; }
+.grid-line { stroke: #dce5eb; stroke-width: 1; stroke-dasharray: 4 5; }
+.axis-text, .series-label { fill: #41515f; font-size: 0.875rem; }
+.series-label { font-weight: 550; }
+.mix-area { stroke: #ffffff52; stroke-width: 0.75; stroke-linejoin: round; }
+.leader { fill: none; stroke-width: 1; }
+.inspect-line { stroke: #16242e; stroke-width: 1.25; stroke-dasharray: 4 3; }
+
+.chart-tooltip {
+  position: absolute;
+  top: 0.75rem;
+  z-index: 1;
+  width: min(15rem, 100% - 1rem);
+  padding: 0.8rem 0.95rem;
+  pointer-events: none;
+  border: 1px solid var(--card-border);
+  border-radius: 0.3rem;
+  background: #fffffff7;
+  box-shadow: 0 0.6rem 1.3rem #182f3d26;
+}
+
+.chart-tooltip p { margin: 0 0 0.5rem; font-size: 0.95rem; font-weight: 680; }
+.chart-tooltip dl { display: grid; gap: 0.2rem; margin: 0; }
+.chart-tooltip dl > div { display: flex; justify-content: space-between; gap: 0.4rem; font-size: 0.875rem; }
+.chart-tooltip dt { display: flex; align-items: center; gap: 0.42rem; }
+.chart-tooltip dd { margin: 0; font-variant-numeric: tabular-nums; }
+
+.chart-legend {
+  display: flex;
+  flex-wrap: wrap;
+  list-style: none;
+  gap: 0.55rem 1rem;
+  margin: 0.85rem clamp(1rem, 3vw, 2rem) 1rem;
+  padding: 0;
+  font-size: 0.875rem;
+  color: var(--text-muted);
+}
+
+.chart-legend li { display: flex; align-items: center; gap: 0.36rem; }
+.swatch { display: inline-block; flex: none; width: 0.62rem; height: 0.62rem; border-radius: 0.16rem; }
+
+.chart-note {
+  margin: 0.3rem clamp(1rem, 3vw, 2rem) 1.05rem;
+  color: var(--text-muted);
+  font-size: 0.875rem;
+}
+
+@media (max-width: 48rem) {
+  .plot-frame { margin-inline: 0.3rem; }
+}

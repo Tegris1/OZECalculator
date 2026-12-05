@@ -4,6 +4,7 @@ import { AuthError, fetchAccountProfile, loginAccount, registerAccount } from '.
 import type { AccessToken, AccountProfile, AuthErrorCode } from '../api/auth';
 import { messages } from '../i18n';
 import type { Language } from '../i18n';
+import './AccountAccess.css';
 
 type Session = AccessToken & { profile: AccountProfile };
 type FormMode = 'login' | 'register';

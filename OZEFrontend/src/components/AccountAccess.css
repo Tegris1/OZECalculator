@@ -1,0 +1,89 @@
+.account-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.65rem;
+  flex: none;
+  min-height: 2.65rem;
+  padding: 0.62rem 1rem;
+  border: 1px solid var(--accent);
+  border-radius: 2rem;
+  background: var(--accent);
+  color: #fff;
+  font-size: 0.9rem;
+  font-weight: 650;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.account-button:not(:disabled):hover { background: #394755; }
+.account-button:disabled { opacity: 0.65; cursor: wait; }
+
+.account-dialog {
+  width: min(100% - 2rem, 26rem);
+  max-height: calc(100% - 2rem);
+  padding: clamp(1.2rem, 5vw, 2rem);
+  border: 1px solid var(--card-border);
+  border-radius: 0.35rem;
+  border-top: 0.4rem solid var(--yellow);
+  background: var(--surface);
+  color: inherit;
+  box-shadow: 0 1.1rem 2.8rem #16263533;
+}
+
+.account-dialog::backdrop { background: #17263380; }
+.account-dialog h2 { margin: 0 2rem 1.1rem 0; font-size: 1.45rem; line-height: 1.2; }
+
+.account-form fieldset {
+  display: grid;
+  gap: 0.85rem;
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.account-form label {
+  display: grid;
+  gap: 0.35rem;
+  font-size: 0.9rem;
+  font-weight: 630;
+}
+
+.account-form input {
+  width: 100%;
+  min-height: 2.7rem;
+  padding: 0.55rem 0.65rem;
+  border: 1px solid var(--card-border);
+  border-radius: 0.3rem;
+  background: #fff;
+  color: inherit;
+  font: inherit;
+  font-weight: 400;
+}
+
+.account-close, .account-mode {
+  border: 0;
+  background: transparent;
+  color: var(--accent);
+  cursor: pointer;
+}
+
+.account-close {
+  position: absolute;
+  inset: 0.6rem 0.6rem auto auto;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 0.45rem;
+  font-size: 1.5rem;
+}
+
+.account-close:hover { background: var(--surface-muted); }
+.account-mode { margin-top: 0.9rem; padding: 0.25rem 0; text-decoration: underline; text-underline-offset: 0.18em; }
+.account-mode:disabled { opacity: 0.65; cursor: wait; }
+.account-notice, .account-error { margin: 0 0 0.9rem; line-height: 1.45; }
+.account-notice { color: var(--accent); }
+.account-error { color: #8d393e; }
+.account-profile { display: grid; gap: 0.8rem; margin: 0 0 1rem; }
+.account-profile dt { color: var(--text-muted); font-size: 0.875rem; }
+.account-profile dd { margin: 0.2rem 0 0; overflow-wrap: anywhere; }

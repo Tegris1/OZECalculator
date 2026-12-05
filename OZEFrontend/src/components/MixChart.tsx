@@ -4,6 +4,7 @@ import type { DailyMix, GenerationSlot } from '../api/dailyMix';
 import { formatters, messages } from '../i18n';
 import type { Language } from '../i18n';
 import { DAY_IN_MS, londonMidnight } from '../londonTime';
+import './MixChart.css';
 
 const sourceStyles = [
   { key: 'coal', color: '#985860' },

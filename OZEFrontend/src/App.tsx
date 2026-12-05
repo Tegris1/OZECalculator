@@ -1,4 +1,4 @@
-import './App.css';
+import './styles/dashboard-card.css';
 import { useEffect, useRef, useState } from 'react';
 import windFarm from './assets/wind-farm.jpg';
 import AccountAccess from './components/AccountAccess';
@@ -6,6 +6,7 @@ import ChargingWindowForm from './components/ChargingWindowForm';
 import GenerationMixSection from './components/GenerationMixSection';
 import { messages } from './i18n';
 import type { Language } from './i18n';
+import './pages/DashboardPage.css';
 
 const languageStorageKey = 'oze-language';
 
