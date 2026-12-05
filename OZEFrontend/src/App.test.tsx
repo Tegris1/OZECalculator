@@ -7,7 +7,11 @@ import { server } from './test/server';
 
 beforeEach(() => {
   vi.spyOn(window.navigator, 'languages', 'get').mockReturnValue(['en-GB']);
-  server.use(http.get('/api/getMix', () => HttpResponse.json([])));
+  server.use(
+    http.get('/api/getMix', () => HttpResponse.json([])),
+    http.get('/api/chargers', () => HttpResponse.json([])),
+    http.get('/api/chargers/reservations', () => HttpResponse.json([])),
+  );
 });
 
 test('finds a six-hour charging window while signed out', async () => {

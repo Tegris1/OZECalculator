@@ -1,7 +1,9 @@
 import './styles/dashboard-card.css';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import type { AccountSession } from './api/auth';
 import windFarm from './assets/wind-farm.jpg';
 import AccountAccess from './components/AccountAccess';
+import ChargerReservations from './components/ChargerReservations';
 import ChargingWindowForm from './components/ChargingWindowForm';
 import GenerationMixSection from './components/GenerationMixSection';
 import { messages } from './i18n';
@@ -26,8 +28,13 @@ function getInitialLanguage(): Language {
 
 export default function App() {
   const [language, setLanguage] = useState(getInitialLanguage);
+  const [session, setSession] = useState<AccountSession | null>(null);
   const dashboard = useRef<HTMLElement>(null);
   const copy = messages[language];
+
+  const expireSession = useCallback((token: string) => {
+    setSession((current) => current?.token === token ? null : current);
+  }, []);
 
   useEffect(() => {
     document.documentElement.lang = language;
@@ -77,6 +84,7 @@ export default function App() {
           <nav className="site-nav" aria-label={copy.dashboardNavigation}>
             <a href="#generation">{copy.chartHeading}</a>
             <a href="#charging">{copy.charging.heading}</a>
+            <a href="#reservations">{copy.reservations.heading}</a>
           </nav>
           <div className="header-controls">
             <div className="language-switch" role="group" aria-label={copy.language}>
@@ -87,7 +95,7 @@ export default function App() {
                 Polski
               </button>
             </div>
-            <AccountAccess language={language} />
+            <AccountAccess language={language} session={session} setSession={setSession} />
           </div>
         </div>
       </header>
@@ -97,6 +105,7 @@ export default function App() {
         <div className="page-shell">
           <GenerationMixSection language={language} />
           <ChargingWindowForm language={language} />
+          <ChargerReservations language={language} token={session?.token ?? null} onSessionExpired={expireSession} />
         </div>
       </main>
     </>

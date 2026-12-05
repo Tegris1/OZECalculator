@@ -1,15 +1,20 @@
 import { useEffect, useRef, useState } from 'react';
-import type { FormEvent } from 'react';
+import type { Dispatch, FormEvent, SetStateAction } from 'react';
 import { AuthError, fetchAccountProfile, loginAccount, registerAccount } from '../api/auth';
-import type { AccessToken, AccountProfile, AuthErrorCode } from '../api/auth';
+import type { AccountSession, AuthErrorCode } from '../api/auth';
 import { messages } from '../i18n';
 import type { Language } from '../i18n';
 import './AccountAccess.css';
 
-type Session = AccessToken & { profile: AccountProfile };
 type FormMode = 'login' | 'register';
 
-export default function AccountAccess({ language }: { language: Language }) {
+type Props = {
+  language: Language;
+  session: AccountSession | null;
+  setSession: Dispatch<SetStateAction<AccountSession | null>>;
+};
+
+export default function AccountAccess({ language, session, setSession }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
   const form = useRef<HTMLFormElement>(null);
   const request = useRef<AbortController | null>(null);
@@ -18,7 +23,7 @@ export default function AccountAccess({ language }: { language: Language }) {
   const [pending, setPending] = useState(false);
   const [registered, setRegistered] = useState(false);
   const [error, setError] = useState<AuthErrorCode | 'passwordLength' | null>(null);
-  const [session, setSession] = useState<Session | null>(null);
+  const token = session?.token;
   const expiresAt = session?.expiresAt;
   const copy = messages[language].auth;
   const registering = mode === 'register';
@@ -29,11 +34,11 @@ export default function AccountAccess({ language }: { language: Language }) {
     if (expiresAt === undefined) return;
     const expiry = window.setTimeout(() => {
       request.current?.abort();
-      setSession(null);
+      setSession((current) => current?.token === token ? null : current);
       setError('sessionExpired');
     }, Math.max(0, expiresAt - Date.now()));
     return () => window.clearTimeout(expiry);
-  }, [expiresAt]);
+  }, [token, expiresAt, setSession]);
 
   async function runRequest(work: (signal: AbortSignal) => Promise<void>) {
     if (request.current) return;
@@ -46,7 +51,7 @@ export default function AccountAccess({ language }: { language: Language }) {
     } catch (failure) {
       if (controller.signal.aborted) return;
       const code = failure instanceof AuthError ? failure.code : 'unavailable';
-      if (code === 'sessionExpired') setSession(null);
+      if (code === 'sessionExpired') setSession((current) => current?.token === token ? null : current);
       setError(code);
     } finally {
       if (request.current === controller) {
@@ -61,7 +66,9 @@ export default function AccountAccess({ language }: { language: Language }) {
     if (session) {
       void runRequest(async (signal) => {
         const profile = await fetchAccountProfile(session.token, signal);
-        if (!signal.aborted) setSession({ ...session, profile });
+        if (!signal.aborted) {
+          setSession((current) => current?.token === session.token ? { ...current, profile } : current);
+        }
       });
     }
   }

@@ -1,5 +1,6 @@
 export type AccountProfile = { username: string; email: string };
 export type AccessToken = { token: string; expiresAt: number };
+export type AccountSession = AccessToken & { profile: AccountProfile };
 type Credentials = { email: string; password: string };
 type AuthRoute = 'login' | 'register' | 'me';
 
