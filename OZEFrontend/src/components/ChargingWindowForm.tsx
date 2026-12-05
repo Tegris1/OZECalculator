@@ -2,16 +2,15 @@ import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { fetchChargingWindow } from '../api/chargingWindow';
 import type { ChargingWindowResult } from '../api/chargingWindow';
+import { chargingDurations } from '../chargingDurations';
 import { formatters, messages } from '../i18n';
 import type { Language } from '../i18n';
 import './ChargingWindowForm.css';
 
 type Lookup = ChargingWindowResult | { status: 'idle' | 'loading' };
 
-const durations = [1, 2, 3, 4, 5, 6];
-
 export default function ChargingWindowForm({ language }: { language: Language }) {
-  const [hours, setHours] = useState(durations[0]);
+  const [hours, setHours] = useState(chargingDurations[0]);
   const [lookup, setLookup] = useState<Lookup>({ status: 'idle' });
   const request = useRef<AbortController | null>(null);
   const copy = messages[language].charging;
@@ -59,7 +58,7 @@ export default function ChargingWindowForm({ language }: { language: Language })
                 setLookup({ status: 'idle' });
               }}
             >
-              {durations.map((duration) => (
+              {chargingDurations.map((duration) => (
                 <option key={duration} value={duration}>{hour.format(duration)}</option>
               ))}
             </select>
