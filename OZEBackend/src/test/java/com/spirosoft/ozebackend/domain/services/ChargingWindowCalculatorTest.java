@@ -1,8 +1,8 @@
 package com.spirosoft.ozebackend.domain.services;
 
-import com.spirosoft.ozebackend.domain.model.ChargingWindow;
-import com.spirosoft.ozebackend.domain.model.GenerationSlot;
-import com.spirosoft.ozebackend.domain.service.ChargingWindowCalculator;
+import com.spirosoft.ozebackend.energy.domain.model.ChargingWindow;
+import com.spirosoft.ozebackend.energy.domain.model.GenerationSlot;
+import com.spirosoft.ozebackend.energy.domain.service.ChargingWindowCalculator;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
