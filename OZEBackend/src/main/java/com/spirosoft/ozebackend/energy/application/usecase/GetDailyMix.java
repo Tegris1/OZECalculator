@@ -4,6 +4,7 @@ import com.spirosoft.ozebackend.energy.application.port.inbound.DailyGenerationM
 import com.spirosoft.ozebackend.energy.application.port.inbound.FindDailyGenerationSummary;
 import com.spirosoft.ozebackend.energy.application.port.inbound.FindDailyMix;
 import com.spirosoft.ozebackend.energy.application.port.outbound.GenerationMixSource;
+import com.spirosoft.ozebackend.energy.application.port.outbound.GenerationMixUnavailableException;
 import com.spirosoft.ozebackend.energy.domain.model.DailyGenerationSummary;
 import lombok.RequiredArgsConstructor;
 
@@ -28,12 +29,23 @@ public class GetDailyMix implements FindDailyMix, FindDailyGenerationSummary {
         LocalDate today = LocalDate.now(clock.withZone(LONDON));
 
         List<DailyGenerationMix> dailyMix = new ArrayList<>(DAY_COUNT);
+        GenerationMixUnavailableException firstFailure = null;
 
         for (int i = 0; i < DAY_COUNT; i++) {
             LocalDate day = today.plusDays(i);
 
-            dailyMix.add(new DailyGenerationMix(day,
-                    generationMixSource.findDailySlots(startOfDay(day), startOfDay(day.plusDays(1)))));
+            try {
+                var slots = generationMixSource.findDailySlots(startOfDay(day), startOfDay(day.plusDays(1)));
+                dailyMix.add(new DailyGenerationMix(day, slots));
+            } catch (GenerationMixUnavailableException failure) {
+                if (firstFailure == null) {
+                    firstFailure = failure;
+                }
+                dailyMix.add(new DailyGenerationMix(day, List.of()));
+            }
+        }
+        if (firstFailure != null && dailyMix.stream().allMatch(day -> day.slots().isEmpty())) {
+            throw firstFailure;
         }
         return dailyMix;
     }

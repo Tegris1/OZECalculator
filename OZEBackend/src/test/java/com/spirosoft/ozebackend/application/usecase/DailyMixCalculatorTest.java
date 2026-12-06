@@ -2,6 +2,7 @@ package com.spirosoft.ozebackend.application.usecase;
 
 import com.spirosoft.ozebackend.energy.application.port.inbound.DailyGenerationMix;
 import com.spirosoft.ozebackend.energy.application.port.outbound.GenerationMixSource;
+import com.spirosoft.ozebackend.energy.application.port.outbound.GenerationMixUnavailableException;
 import com.spirosoft.ozebackend.energy.application.usecase.GetDailyMix;
 import com.spirosoft.ozebackend.energy.domain.model.GenerationSlot;
 import org.junit.jupiter.api.Test;
@@ -17,9 +18,38 @@ import java.util.Map;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class DailyMixCalculatorTest {
+    @Test
+    void keepsDaysWithDataWhenTheThirdDayFails() {
+        Instant today = Instant.parse("2026-12-06T00:00:00Z");
+        Clock clock = Clock.fixed(today, ZoneId.of("Europe/London"));
+        GenerationMixSource source = (from, to) -> {
+            if (from.equals(today.plus(Duration.ofDays(2)))) {
+                throw new GenerationMixUnavailableException("Forecast request timed out");
+            }
+            return List.of(new GenerationSlot(from, from.plus(Duration.ofMinutes(30)), Map.of("wind", 40f)));
+        };
+
+        var days = new GetDailyMix(source, clock).getSlotsForDays();
+
+        assertEquals(List.of(LocalDate.of(2026, 12, 6), LocalDate.of(2026, 12, 7), LocalDate.of(2026, 12, 8)),
+                days.stream().map(DailyGenerationMix::date).toList());
+        assertEquals(List.of(1, 1, 0), days.stream().map(day -> day.slots().size()).toList());
+    }
+
+    @Test
+    void reportsAnUpstreamFailureWhenNoDaysHaveData() {
+        GenerationMixSource source = (from, to) -> {
+            throw new GenerationMixUnavailableException("Forecast request timed out");
+        };
+
+        assertThrows(GenerationMixUnavailableException.class,
+                () -> new GetDailyMix(source, Clock.systemUTC()).getSlotsForDays());
+    }
+
     @Test
     void requestsThreeLondonCalendarDaysAcrossTheDaylightSavingChange() {
         Clock clock = Clock.fixed(Instant.parse("2026-03-28T23:30:00Z"), ZoneId.of("Europe/Warsaw"));
