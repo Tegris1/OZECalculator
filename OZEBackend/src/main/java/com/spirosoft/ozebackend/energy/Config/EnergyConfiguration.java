@@ -9,6 +9,7 @@ import com.spirosoft.ozebackend.energy.domain.service.ChargingWindowCalculator;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.web.client.RestClient;
 
 import java.time.Clock;
@@ -31,7 +32,10 @@ public class EnergyConfiguration {
             @Value("${energy.carbon-intensity.base-url}") String baseUrl,
             @Value("${energy.daily-mix.cache-ttl}") Duration ttl,
             @Value("${energy.daily-mix.cache-maximum-size}") long maximumSize) {
-        var client = RestClient.create(baseUrl);
+        var requests = new SimpleClientHttpRequestFactory();
+        requests.setConnectTimeout(Duration.ofSeconds(3));
+        requests.setReadTimeout(Duration.ofSeconds(4));
+        var client = RestClient.builder().baseUrl(baseUrl).requestFactory(requests).build();
         return new CachedGenerationMixSource(new GenerationMixAdapter(client), ttl, maximumSize);
     }
 
