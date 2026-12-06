@@ -33,7 +33,7 @@ public class GetDailyMix implements FindDailyMix, FindDailyGenerationSummary {
             LocalDate day = today.plusDays(i);
 
             dailyMix.add(new DailyGenerationMix(day,
-                    generationMixSource.findSlots(startOfDay(day), startOfDay(day.plusDays(1)))));
+                    generationMixSource.findDailySlots(startOfDay(day), startOfDay(day.plusDays(1)))));
         }
         return dailyMix;
     }
@@ -43,7 +43,7 @@ public class GetDailyMix implements FindDailyMix, FindDailyGenerationSummary {
         LocalDate day = date.orElseGet(() -> LocalDate.now(clock.withZone(LONDON)));
         Instant from = startOfDay(day);
         Instant to = startOfDay(day.plusDays(1));
-        return DailyGenerationSummary.average(day, from, to, generationMixSource.findSlots(from, to));
+        return DailyGenerationSummary.average(day, from, to, generationMixSource.findDailySlots(from, to));
     }
 
     private Instant startOfDay(LocalDate day) {
