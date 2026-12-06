@@ -17,37 +17,14 @@
   gap: 1rem;
 }
 
-.wordmark {
-  display: flex;
-  align-items: center;
-  gap: 0.7rem;
-  width: fit-content;
-  font-size: 1.55rem;
-  font-weight: 800;
-  letter-spacing: 0.075em;
-  text-decoration: none;
-}
-
-.brand-mark {
-  display: grid;
-  grid-template-columns: repeat(2, 0.64rem);
-  grid-template-rows: repeat(2, 0.64rem);
-  gap: 0.13rem;
-  transform: skewY(-9deg);
-}
-
-.brand-mark i { background: var(--accent); }
-.brand-mark i:nth-child(2) { background: var(--yellow); }
-.brand-mark i:nth-child(3) { background: #697d8b; }
-
 .site-nav, .header-controls {
   display: flex;
   align-items: center;
   gap: clamp(0.65rem, 1.8vw, 1.55rem);
 }
 
-.site-nav { justify-content: center; }
-.header-controls { justify-content: end; gap: 0.6rem; }
+.site-nav { grid-column: 2; justify-content: center; }
+.header-controls { grid-column: -2; justify-content: end; gap: 0.6rem; }
 .site-nav a { font-size: 0.9rem; font-weight: 670; text-decoration-color: #9baaB6; }
 .site-nav a:hover { text-decoration-color: #875b00; }
 
@@ -102,7 +79,7 @@
 }
 
 @media (max-width: 62rem) {
-  .site-header-inner { grid-template-columns: auto 1fr; }
+  .site-header-inner { grid-template-columns: 1fr; }
   .site-nav { display: none; }
 }
 
@@ -112,7 +89,6 @@
 
 @media (max-width: 24rem) {
   .site-header-inner { min-height: 4.4rem; gap: 0.45rem; }
-  .wordmark { gap: 0.4rem; font-size: 1.1rem; }
   .header-controls { gap: 0.3rem; }
   .language-switch button, .header-controls > .account-button { padding-inline: 0.4rem; font-size: 0.75rem; }
 }

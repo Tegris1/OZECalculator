@@ -48,6 +48,7 @@ function prepareChart(days: DailyMix[]) {
     return { ...slot, from: Date.parse(slot.start), to: Date.parse(slot.end), layers };
   });
 
+  // Draw a separate area path after each gap so missing intervals stay blank.
   const segments: StackedSlot[][] = [];
   for (const slot of slots) {
     const previous = segments.at(-1);
@@ -131,7 +132,6 @@ export default function MixChart({ days, language }: { days: DailyMix[]; languag
   const y = (share: number) => bottom - (share / maxShare) * (bottom - top);
   const active = activeIndex === null ? undefined : slots[activeIndex];
   const activeX = active ? x((active.from + active.to) / 2) : 0;
-  const hasGaps = segments.length > 1 || slots[0].from > from || last.to < to;
 
   const sourceNames: Record<string, string> = copy.sources;
   const labels = sources.map(({ key, color }, index) => {
@@ -237,7 +237,6 @@ export default function MixChart({ days, language }: { days: DailyMix[]; languag
           ))}
         </ul>
       )}
-      {hasGaps && <p className="chart-note">{copy.gaps}</p>}
     </>
   );
 }

@@ -20,6 +20,7 @@ export default function GenerationMixSection({ language }: { language: Language 
 
   useEffect(() => {
     const request = new AbortController();
+    // Use London calendar dates so the cards match the backend around midnight.
     const today = Date.parse(londonDateTimeValue(Date.now()).slice(0, 10));
     const dates = [0, 1, 2].map((offset) => new Date(today + offset * DAY_IN_MS).toISOString().slice(0, 10));
 
@@ -106,11 +107,6 @@ export default function GenerationMixSection({ language }: { language: Language 
           ? <MixChart days={days} language={language} />
           : <p className="chart-message" role="status">{copy.noData}</p>
       )}
-
-      <footer className="card-footer">
-        <span>{copy.dataSource} <a href="https://carbonintensity.org.uk/" lang="en">NESO Carbon Intensity API</a></span>
-        {hasSlots && <span>{copy.inspect}</span>}
-      </footer>
     </section>
   );
 }

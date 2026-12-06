@@ -30,10 +30,13 @@ import static com.spirosoft.ozebackend.chargers.application.ReservationRejectedE
 public class JpaChargerReservationStore implements ChargerReservationStore {
     private final EntityManager entityManager;
 
+    /**
+     * Holds a lock on the charger until the transaction commits so competing
+     * requests cannot both pass the availability checks for the same slot.
+     */
     @Override
     @Transactional(isolation = Isolation.READ_COMMITTED)
     public ChargerReservation create(long chargerId, Instant startDate, Instant endDate, String reservedBy) {
-        // Hold one lock per charger until the availability checks and insert commit.
         Charger charger = entityManager.find(Charger.class, chargerId, LockModeType.PESSIMISTIC_WRITE);
         if (charger == null) {
             throw new ReservationRejectedException(CHARGER_NOT_FOUND, "The charger does not exist.");
@@ -119,6 +122,10 @@ public class JpaChargerReservationStore implements ChargerReservationStore {
                 .getResultList().isEmpty();
     }
 
+    /**
+     * Uses the charger's local dates for whole-day availability. The end instant
+     * is exclusive, so a booking ending at midnight does not occupy the next day.
+     */
     private boolean hasUnavailableDay(Charger charger, Instant startDate, Instant endDate) {
         ZoneId zone = ZoneId.of(charger.getTimeZone());
         return !entityManager.createQuery("""
