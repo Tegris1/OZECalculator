@@ -40,7 +40,6 @@ export default function ChargingWindowForm({ language }: { language: Language })
     <section id="charging" className="chart-card charging-card" aria-labelledby="charging-heading">
       <div className="card-heading">
         <h2 id="charging-heading">{copy.heading}</h2>
-        <span className="time-zone">{messages[language].londonTime}</span>
       </div>
 
       <div className="charging-body">

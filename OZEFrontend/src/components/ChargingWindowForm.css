@@ -10,7 +10,6 @@
 }
 
 .charging-card .card-heading { display: grid; justify-items: start; padding: 0; }
-.charging-card .time-zone { background: var(--surface); }
 .charging-body { min-width: 0; }
 
 .charging-form {

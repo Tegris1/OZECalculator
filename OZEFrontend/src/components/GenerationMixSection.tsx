@@ -68,7 +68,6 @@ export default function GenerationMixSection({ language }: { language: Language 
           {period && <p className="chart-period">{period}</p>}
         </div>
         <div className="chart-controls">
-          <span className="time-zone">{copy.londonTime}</span>
           <button type="button" className="refresh-button" onClick={refresh} disabled={mix.status === 'loading'}>
             {mix.status === 'loading' ? copy.loading : mix.status === 'error' ? copy.retry : copy.refresh}
           </button>
