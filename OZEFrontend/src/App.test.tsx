@@ -31,7 +31,6 @@ test('finds a six-hour charging window within two forecast days while signed out
 
   expect(screen.getByRole('button', { name: 'Sign in' })).toBeVisible();
   const charging = within(screen.getByRole('region', { name: 'Optimal charging window' }));
-  expect(charging.getByText('Search the next two days.')).toBeVisible();
   const duration = charging.getByRole('combobox', { name: 'Charging duration' });
   expect(within(duration).getAllByRole('option').map((option) => option.getAttribute('value')))
     .toEqual(['1', '2', '3', '4', '5', '6']);
@@ -40,8 +39,8 @@ test('finds a six-hour charging window within two forecast days while signed out
 
   const result = await charging.findByRole('status');
   expect(search).toHaveBeenCalledExactlyOnceWith({ hours: '6', days: '2' }, null);
-  expect(result).toHaveTextContent(/Start charging\s*14 Jul, 09:30 BST/);
-  expect(result).toHaveTextContent(/Finish charging\s*14 Jul, 15:30 BST/);
+  expect(within(result).getByText('14 Jul, 09:30')).toBeVisible();
+  expect(within(result).getByText('14 Jul, 15:30')).toBeVisible();
   expect(result).toHaveTextContent(/Average clean energy share\s*76\.5%/);
 });
 
@@ -106,7 +105,6 @@ test('restores Polish when the dashboard mounts again', async () => {
   expect(screen.getByRole('heading', { name: 'Optimal charging window' })).toBeVisible();
   await user.click(screen.getByRole('button', { name: 'Polski' }));
   expect(screen.getByRole('heading', { name: 'Najlepszy czas ładowania' })).toBeVisible();
-  expect(screen.getByText('Wyszukaj w ciągu najbliższych dwóch dni.')).toBeVisible();
   expect(screen.getByRole('heading', { name: 'Dzienny udział czystej energii' })).toBeVisible();
 
   firstVisit.unmount();

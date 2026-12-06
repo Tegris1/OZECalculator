@@ -21,11 +21,8 @@ const english = {
   londonTime: 'London time',
   loadingData: 'Loading generation data…',
   noData: 'No generation data is available for these days.',
-  dataSource: 'Data from the',
-  inspect: 'Hover, tap, or use arrow keys to inspect a half hour.',
   chartLabel: 'Generation share by source. Use the left and right arrow keys to inspect each half hour.',
   legendLabel: 'Generation sources',
-  gaps: 'Blank sections indicate unavailable data.',
   auth: {
     signIn: 'Sign in',
     signUp: 'Create account',
@@ -50,7 +47,6 @@ const english = {
   },
   charging: {
     heading: 'Optimal charging window',
-    horizon: 'Search the next two days.',
     duration: 'Charging duration',
     search: 'Find charging window',
     searching: 'Searching…',
@@ -131,11 +127,8 @@ const polish: typeof english = {
   londonTime: 'Czas londyński',
   loadingData: 'Wczytywanie danych o produkcji energii…',
   noData: 'Brak danych o produkcji energii dla tych dni.',
-  dataSource: 'Dane z',
-  inspect: 'Najedź kursorem, dotknij wykresu lub użyj klawiszy strzałek, aby sprawdzić dane dla danego półgodzinnego przedziału.',
   chartLabel: 'Udział poszczególnych źródeł w produkcji energii. Użyj strzałek w lewo i w prawo, aby przeglądać dane co pół godziny.',
   legendLabel: 'Źródła energii',
-  gaps: 'Puste miejsca oznaczają brak danych.',
   auth: {
     signIn: 'Zaloguj się',
     signUp: 'Załóż konto',
@@ -160,7 +153,6 @@ const polish: typeof english = {
   },
   charging: {
     heading: 'Najlepszy czas ładowania',
-    horizon: 'Wyszukaj w ciągu najbliższych dwóch dni.',
     duration: 'Czas ładowania',
     search: 'Znajdź termin ładowania',
     searching: 'Wyszukiwanie…',
@@ -234,7 +226,7 @@ function createFormatters(locale: string) {
       day: 'numeric', month: 'short', timeZone: 'UTC',
     }),
     slot: new Intl.DateTimeFormat(locale, {
-      day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: LONDON, timeZoneName: 'short',
+      day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: LONDON,
     }),
     calendarDay: new Intl.DateTimeFormat(locale, {
       weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC',

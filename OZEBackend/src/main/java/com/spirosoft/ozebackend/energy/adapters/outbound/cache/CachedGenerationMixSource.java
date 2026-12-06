@@ -12,6 +12,11 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 
+/**
+ * Caches complete daily ranges. Incomplete days expire immediately so a later
+ * request can pick up newly published slots, and rolling charging searches
+ * fetch the forecast directly.
+ */
 public class CachedGenerationMixSource implements GenerationMixSource {
     private final GenerationMixSource delegate;
     private final Cache<DayRange, List<GenerationSlot>> cache;

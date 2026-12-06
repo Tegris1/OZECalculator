@@ -47,12 +47,6 @@
 .chart-legend li { display: flex; align-items: center; gap: 0.36rem; }
 .swatch { display: inline-block; flex: none; width: 0.62rem; height: 0.62rem; border-radius: 0.16rem; }
 
-.chart-note {
-  margin: 0.3rem clamp(1rem, 3vw, 2rem) 1.05rem;
-  color: var(--text-muted);
-  font-size: 0.875rem;
-}
-
 @media (max-width: 48rem) {
   .plot-frame { margin-inline: 0.3rem; }
 }

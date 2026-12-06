@@ -33,6 +33,7 @@ export default function App() {
   const copy = messages[language];
 
   const expireSession = useCallback((token: string) => {
+    // A late response from an earlier session must not sign out the current user.
     setSession((current) => current?.token === token ? null : current);
   }, []);
 
@@ -80,7 +81,6 @@ export default function App() {
     <>
       <header className="site-header">
         <div className="site-header-inner">
-          <a className="wordmark" href="#top"><span className="brand-mark" aria-hidden="true"><i /><i /><i /><i /></span>OZE</a>
           <nav className="site-nav" aria-label={copy.dashboardNavigation}>
             <a href="#generation">{copy.chartHeading}</a>
             <a href="#charging">{copy.charging.heading}</a>

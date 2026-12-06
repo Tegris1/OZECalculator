@@ -52,7 +52,7 @@ test('creates a six-hour reservation with the bearer token and refreshes both vi
   await user.click(screen.getByRole('button', { name: 'Reserve charger' }));
 
   const list = within(screen.getByRole('region', { name: 'My reservations' }));
-  expect(await list.findByRole('listitem')).toHaveTextContent('14 Jul, 22:30 BST – 15 Jul, 04:30 BST');
+  expect(await list.findByText('14 Jul, 22:30 – 15 Jul, 04:30')).toBeVisible();
   expect(create).toHaveBeenCalledExactlyOnceWith('7', `Bearer ${token}`, {
     startDate: '2026-07-14T21:30:00.000Z', endDate: '2026-07-15T03:30:00.000Z',
   });

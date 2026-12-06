@@ -8,6 +8,10 @@ import java.util.List;
 import java.util.Optional;
 
 public class ChargingWindowCalculator {
+    /**
+     * Finds the contiguous half-hour window with the highest mean clean share.
+     * Equal scores favor the earliest start, and gaps exclude a candidate.
+     */
     public Optional<ChargingWindow> findBest(List<GenerationSlot> slots, int chargingHours) {
         if (chargingHours < 1 || chargingHours > 6) {
             throw new IllegalArgumentException("Charging duration must be between 1 and 6 hours.");
