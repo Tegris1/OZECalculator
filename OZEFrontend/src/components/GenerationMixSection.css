@@ -6,6 +6,45 @@
   gap: 0.5rem 0.75rem;
 }
 
+.daily-clean-shares { margin: 0 var(--card-padding) 1.25rem; }
+.daily-clean-shares h3 { margin: 0 0 0.6rem; font-size: 1.05rem; }
+
+.daily-clean-shares ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: 0.6rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.daily-clean-shares li {
+  display: grid;
+  gap: 0.35rem;
+  padding: 0.7rem 0.85rem;
+  border: 1px solid var(--card-border);
+  border-inline-start-width: 0.25rem;
+  border-radius: 0.3rem;
+  background: var(--surface);
+}
+
+.daily-clean-shares .daily-cleanest {
+  border-inline-start-color: var(--yellow);
+  background: var(--surface-muted);
+}
+
+.daily-clean-date, .daily-clean-value {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.25rem 0.5rem;
+}
+
+.daily-clean-date time, .daily-clean-value span, .daily-clean-shares p { color: var(--text-muted); font-size: 0.9rem; }
+.daily-clean-value strong { font-size: 1.35rem; font-variant-numeric: tabular-nums; }
+.daily-clean-shares p { margin: 0; }
+
 .chart-message {
   display: grid;
   place-items: center;

@@ -9,7 +9,7 @@ export type ChargingWindowResult =
   | { status: 'empty' | 'unavailable' | 'invalidResponse' };
 
 export async function fetchChargingWindow(hours: number, signal: AbortSignal): Promise<ChargingWindowResult> {
-  const search = new URLSearchParams({ hours: String(hours), days: '3' });
+  const search = new URLSearchParams({ hours: String(hours), days: '2' });
   const response = await fetch(`/api/energy/charging-window?${search}`, {
     headers: { Accept: 'application/json' },
     signal,
