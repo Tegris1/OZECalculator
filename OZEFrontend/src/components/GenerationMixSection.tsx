@@ -4,6 +4,7 @@ import type { DailyMix, DailyMixErrorCode } from '../api/dailyMix';
 import { formatters, messages } from '../i18n';
 import type { Language } from '../i18n';
 import MixChart from './MixChart';
+import './GenerationMixSection.css';
 
 type MixRequest =
   | { status: 'loading' }
@@ -45,39 +46,32 @@ export default function GenerationMixSection({ language }: { language: Language 
   const hasSlots = days.some((day) => day.slots.length > 0);
 
   return (
-    <>
-      <div className="page-heading">
+    <section id="generation" className="chart-card" aria-labelledby="chart-heading" aria-busy={mix.status === 'loading'}>
+      <div className="card-heading">
         <div>
-          <h1>{copy.title}</h1>
-          <p>{copy.introduction}</p>
+          <h2 id="chart-heading">{copy.chartHeading}</h2>
+          {period && <p className="chart-period">{period}</p>}
         </div>
-        <button type="button" className="refresh-button" onClick={refresh} disabled={mix.status === 'loading'}>
-          {mix.status === 'loading' ? copy.loading : mix.status === 'error' ? copy.retry : copy.refresh}
-        </button>
+        <div className="chart-controls">
+          <span className="time-zone">{copy.londonTime}</span>
+          <button type="button" className="refresh-button" onClick={refresh} disabled={mix.status === 'loading'}>
+            {mix.status === 'loading' ? copy.loading : mix.status === 'error' ? copy.retry : copy.refresh}
+          </button>
+        </div>
       </div>
 
-      <section className="chart-card" aria-labelledby="chart-heading" aria-busy={mix.status === 'loading'}>
-        <div className="card-heading">
-          <div>
-            <h2 id="chart-heading">{copy.chartHeading}</h2>
-            {period && <p className="chart-period">{period}</p>}
-          </div>
-          <span className="time-zone">{copy.londonTime}</span>
-        </div>
+      {mix.status === 'loading' && <p className="chart-message" role="status">{copy.loadingData}</p>}
+      {mix.status === 'error' && <p className="chart-message chart-error" role="alert">{copy.errors[mix.code]}</p>}
+      {mix.status === 'ready' && (
+        hasSlots
+          ? <MixChart days={days} language={language} />
+          : <p className="chart-message" role="status">{copy.noData}</p>
+      )}
 
-        {mix.status === 'loading' && <p className="chart-message" role="status">{copy.loadingData}</p>}
-        {mix.status === 'error' && <p className="chart-message chart-error" role="alert">{copy.errors[mix.code]}</p>}
-        {mix.status === 'ready' && (
-          hasSlots
-            ? <MixChart days={days} language={language} />
-            : <p className="chart-message" role="status">{copy.noData}</p>
-        )}
-
-        <footer className="card-footer">
-          <span>{copy.dataSource} <a href="https://carbonintensity.org.uk/" lang="en">NESO Carbon Intensity API</a></span>
-          {hasSlots && <span>{copy.inspect}</span>}
-        </footer>
-      </section>
-    </>
+      <footer className="card-footer">
+        <span>{copy.dataSource} <a href="https://carbonintensity.org.uk/" lang="en">NESO Carbon Intensity API</a></span>
+        {hasSlots && <span>{copy.inspect}</span>}
+      </footer>
+    </section>
   );
 }

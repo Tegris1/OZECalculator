@@ -14,8 +14,10 @@ import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class DailyMixCalculatorTest {
     @Test
@@ -53,6 +55,40 @@ class DailyMixCalculatorTest {
                 new DailyGenerationMix(LocalDate.of(2026, 3, 29), List.of()),
                 new DailyGenerationMix(LocalDate.of(2026, 3, 30), List.of(thirdDay))
         ), result);
+    }
+
+    @Test
+    void averagesTheWholeLondonDayAcrossTheSpringClockChange() {
+        LocalDate day = LocalDate.of(2026, 3, 29);
+        Clock clock = Clock.fixed(Instant.parse("2026-03-29T22:30:00Z"), ZoneId.of("Europe/Warsaw"));
+        Instant midnight = Instant.parse("2026-03-29T00:00:00Z");
+        Instant nextMidnight = Instant.parse("2026-03-29T23:00:00Z");
+        Instant firstHourEnd = midnight.plus(Duration.ofHours(1));
+        GenerationMixSource source = (from, to) -> {
+            assertEquals(midnight, from);
+            assertEquals(nextMidnight, to);
+            return List.of(new GenerationSlot(firstHourEnd, nextMidnight, Map.of("gas", 100f)),
+                    new GenerationSlot(midnight, firstHourEnd, Map.of("wind", 100f)));
+        };
+
+        var result = new GetDailyMix(source, clock).find(Optional.empty()).orElseThrow();
+
+        assertEquals(day, result.date());
+        assertEquals(100.0 / 23, result.percentageBySource().get("wind"), 0.0001);
+        assertEquals(2200.0 / 23, result.percentageBySource().get("gas"), 0.0001);
+        assertEquals(100.0 / 23, result.cleanPercentage(), 0.0001);
+    }
+
+    @Test
+    void omitsTheSummaryWhenPartOfTheExplicitDayIsMissing() {
+        LocalDate day = LocalDate.of(2026, 10, 25);
+        GenerationMixSource source = (from, to) -> {
+            assertEquals(Instant.parse("2026-10-24T23:00:00Z"), from);
+            assertEquals(Instant.parse("2026-10-26T00:00:00Z"), to);
+            return List.of(new GenerationSlot(from, to.minus(Duration.ofMinutes(30)), Map.of("wind", 100f)));
+        };
+
+        assertTrue(new GetDailyMix(source, Clock.systemUTC()).find(Optional.of(day)).isEmpty());
     }
 
     private record DayRequest(Instant from, Instant to) {}

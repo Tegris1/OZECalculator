@@ -1,0 +1,36 @@
+.chart-controls {
+  display: flex;
+  align-items: center;
+  justify-content: end;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.75rem;
+}
+
+.chart-message {
+  display: grid;
+  place-items: center;
+  margin: 0;
+  min-height: clamp(16rem, 30vw, 22rem);
+  padding: 1rem 2rem;
+  text-align: center;
+  color: var(--text-muted);
+}
+
+.card-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  margin-top: 0.6rem;
+  padding: 0.9rem clamp(1rem, 3vw, 2rem);
+  color: var(--text-muted);
+  background: var(--surface-muted);
+  border-top: 1px solid var(--card-border);
+  font-size: 0.875rem;
+}
+
+@media (max-width: 48rem) {
+  .chart-controls { justify-content: start; }
+  .card-footer { align-items: start; flex-direction: column; }
+}

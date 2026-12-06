@@ -1,9 +1,14 @@
-import { useEffect, useState } from 'react';
+import './styles/dashboard-card.css';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import type { AccountSession } from './api/auth';
+import windFarm from './assets/wind-farm.jpg';
+import AccountAccess from './components/AccountAccess';
+import ChargerReservations from './components/ChargerReservations';
 import ChargingWindowForm from './components/ChargingWindowForm';
 import GenerationMixSection from './components/GenerationMixSection';
 import { messages } from './i18n';
 import type { Language } from './i18n';
-import './App.css';
+import './pages/DashboardPage.css';
 
 const languageStorageKey = 'oze-language';
 
@@ -23,7 +28,13 @@ function getInitialLanguage(): Language {
 
 export default function App() {
   const [language, setLanguage] = useState(getInitialLanguage);
+  const [session, setSession] = useState<AccountSession | null>(null);
+  const dashboard = useRef<HTMLElement>(null);
   const copy = messages[language];
+
+  const expireSession = useCallback((token: string) => {
+    setSession((current) => current?.token === token ? null : current);
+  }, []);
 
   useEffect(() => {
     document.documentElement.lang = language;
@@ -31,6 +42,30 @@ export default function App() {
     const description = document.querySelector<HTMLMetaElement>('meta[name="description"]');
     if (description) description.content = copy.description;
   }, [language, copy]);
+
+  useEffect(() => {
+    const element = dashboard.current;
+    if (!element) return;
+
+    let frame: number | undefined;
+    const updateParallax = () => {
+      if (frame !== undefined) return;
+      frame = window.requestAnimationFrame(() => {
+        const distance = Math.min(element.offsetHeight, Math.max(0, window.scrollY));
+        element.style.setProperty('--background-offset', `${distance * 0.24}px`);
+        frame = undefined;
+      });
+    };
+
+    updateParallax();
+    window.addEventListener('scroll', updateParallax, { passive: true });
+    window.addEventListener('resize', updateParallax);
+    return () => {
+      window.removeEventListener('scroll', updateParallax);
+      window.removeEventListener('resize', updateParallax);
+      if (frame !== undefined) window.cancelAnimationFrame(frame);
+    };
+  }, []);
 
   function chooseLanguage(nextLanguage: Language) {
     setLanguage(nextLanguage);
@@ -45,22 +80,33 @@ export default function App() {
     <>
       <header className="site-header">
         <div className="site-header-inner">
-          <div className="wordmark"><span className="brand-mark" aria-hidden="true"><i /><i /><i /><i /></span>OZE</div>
-          <span className="grid-region">{copy.region}</span>
-          <div className="language-switch" role="group" aria-label={copy.language}>
-            <button type="button" lang="en" aria-pressed={language === 'en'} onClick={() => chooseLanguage('en')}>
-              English
-            </button>
-            <button type="button" lang="pl" aria-pressed={language === 'pl'} onClick={() => chooseLanguage('pl')}>
-              Polski
-            </button>
+          <a className="wordmark" href="#top"><span className="brand-mark" aria-hidden="true"><i /><i /><i /><i /></span>OZE</a>
+          <nav className="site-nav" aria-label={copy.dashboardNavigation}>
+            <a href="#generation">{copy.chartHeading}</a>
+            <a href="#charging">{copy.charging.heading}</a>
+            <a href="#reservations">{copy.reservations.heading}</a>
+          </nav>
+          <div className="header-controls">
+            <div className="language-switch" role="group" aria-label={copy.language}>
+              <button type="button" lang="en" aria-pressed={language === 'en'} onClick={() => chooseLanguage('en')}>
+                English
+              </button>
+              <button type="button" lang="pl" aria-pressed={language === 'pl'} onClick={() => chooseLanguage('pl')}>
+                Polski
+              </button>
+            </div>
+            <AccountAccess language={language} session={session} setSession={setSession} />
           </div>
         </div>
       </header>
 
-      <main className="page-shell">
-        <GenerationMixSection language={language} />
-        <ChargingWindowForm language={language} />
+      <main className="dashboard" id="top" ref={dashboard}>
+        <img className="dashboard-background" src={windFarm} alt="" fetchPriority="high" width={1536} height={1024} />
+        <div className="page-shell">
+          <GenerationMixSection language={language} />
+          <ChargingWindowForm language={language} />
+          <ChargerReservations language={language} token={session?.token ?? null} onSessionExpired={expireSession} />
+        </div>
       </main>
     </>
   );
