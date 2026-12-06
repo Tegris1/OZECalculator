@@ -9,6 +9,10 @@ export type DailyMix = {
   slots: GenerationSlot[];
 };
 
+export type DailyCleanShare =
+  | { date: string; status: 'ready'; percentage: number }
+  | { date: string; status: 'incomplete' | 'unavailable' };
+
 export type DailyMixErrorCode = 'accessDenied' | 'unavailable' | 'invalidResponse';
 
 export class DailyMixError extends Error {
@@ -62,4 +66,22 @@ export async function fetchDailyMix(signal: AbortSignal): Promise<DailyMix[]> {
     throw new DailyMixError('invalidResponse');
   }
   return data;
+}
+
+export async function fetchDailyCleanShare(date: string, signal: AbortSignal): Promise<DailyCleanShare> {
+  const query = new URLSearchParams({ date });
+  const response = await fetch(`/api/energy/daily-clean-percentage?${query}`, {
+    headers: { Accept: 'application/json' },
+    cache: 'no-store',
+    signal,
+  });
+  if (response.status === 204) return { date, status: 'incomplete' };
+  if (!response.ok) return { date, status: 'unavailable' };
+
+  const data: unknown = await response.json().catch(() => undefined);
+  if (!isRecord(data) || data.date !== date || typeof data.cleanPercentage !== 'number'
+    || !Number.isFinite(data.cleanPercentage) || data.cleanPercentage < 0) {
+    return { date, status: 'unavailable' };
+  }
+  return { date, status: 'ready', percentage: data.cleanPercentage };
 }

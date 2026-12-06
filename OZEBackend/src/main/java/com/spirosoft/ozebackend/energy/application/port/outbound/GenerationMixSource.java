@@ -7,4 +7,11 @@ import java.util.List;
 
 public interface GenerationMixSource {
     List<GenerationSlot> findSlots(Instant fromInclusive, Instant toInclusive);
+
+    /**
+     * Finds slots for a single day bounded by consecutive local midnights.
+     */
+    default List<GenerationSlot> findDailySlots(Instant dayStart, Instant nextDayStart) {
+        return findSlots(dayStart, nextDayStart);
+    }
 }

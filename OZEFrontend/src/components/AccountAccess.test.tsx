@@ -23,6 +23,7 @@ beforeEach(() => {
   vi.spyOn(window.navigator, 'languages', 'get').mockReturnValue(['en-GB']);
   server.use(
     http.get('/api/getMix', () => HttpResponse.json([])),
+    http.get('/api/energy/daily-clean-percentage', () => new HttpResponse(null, { status: 204 })),
     http.get('/api/chargers', () => HttpResponse.json([])),
     http.get('/api/chargers/reservations', () => HttpResponse.json([])),
   );

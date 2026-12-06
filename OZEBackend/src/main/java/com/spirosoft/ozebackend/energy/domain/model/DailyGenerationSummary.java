@@ -3,7 +3,6 @@ package com.spirosoft.ozebackend.energy.domain.model;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
-import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -33,21 +32,18 @@ public record DailyGenerationSummary(
      */
     public static Optional<DailyGenerationSummary> average(
             LocalDate date, Instant from, Instant to, List<GenerationSlot> slots) {
+        Optional<List<GenerationSlot>> completeSlots = GenerationSlot.completeRange(from, to, slots);
+        if (completeSlots.isEmpty()) {
+            return Optional.empty();
+        }
+
         Map<String, Double> totalsBySource = new HashMap<>();
         double totalClean = 0;
-        Instant nextStart = from;
-        for (GenerationSlot slot : slots.stream().sorted(Comparator.comparing(GenerationSlot::start)).toList()) {
-            if (!slot.start().equals(nextStart) || !slot.end().isAfter(nextStart) || slot.end().isAfter(to)) {
-                return Optional.empty();
-            }
+        for (GenerationSlot slot : completeSlots.get()) {
             long duration = Duration.between(slot.start(), slot.end()).toNanos();
             slot.percentageBySource().forEach((source, percentage) ->
                     totalsBySource.merge(source, percentage.doubleValue() * duration, Double::sum));
             totalClean += slot.cleanPercentage() * duration;
-            nextStart = slot.end();
-        }
-        if (slots.isEmpty() || !nextStart.equals(to)) {
-            return Optional.empty();
         }
 
         long dayDuration = Duration.between(from, to).toNanos();
