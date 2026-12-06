@@ -2,6 +2,7 @@ package com.spirosoft.ozebackend.chargers.adapters.outbound.persistence;
 
 import com.spirosoft.ozebackend.chargers.domain.model.Charger;
 import com.spirosoft.ozebackend.chargers.domain.model.ChargerReservation;
+import com.spirosoft.ozebackend.chargers.domain.model.ChargerReservationId;
 import com.spirosoft.ozebackend.chargers.domain.model.ChargerReservationSummary;
 import jakarta.persistence.CheckConstraint;
 import jakarta.persistence.Column;
@@ -39,6 +40,9 @@ public class ChargerReservationEntity {
     @Column(name = "reserved_by", nullable = false, length = 254)
     private String reservedBy;
 
+    @Column(name = "cancelled_at")
+    private Instant cancelledAt;
+
     protected ChargerReservationEntity() {}
 
     ChargerReservationEntity(Charger charger, Instant startDate, Instant endDate, String reservedBy) {
@@ -53,6 +57,7 @@ public class ChargerReservationEntity {
     }
 
     ChargerReservationSummary toSummary() {
-        return new ChargerReservationSummary(id.toString(), charger.getId(), charger.getName(), startDate, endDate);
+        return new ChargerReservationSummary(new ChargerReservationId(id, false).externalId(),
+                charger.getId(), charger.getName(), startDate, endDate);
     }
 }

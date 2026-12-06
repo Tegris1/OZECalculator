@@ -4,6 +4,7 @@ import com.spirosoft.ozebackend.chargers.application.ReservationRejectedExceptio
 import com.spirosoft.ozebackend.chargers.application.port.outbound.ChargerReservationStore;
 import com.spirosoft.ozebackend.chargers.domain.model.Charger;
 import com.spirosoft.ozebackend.chargers.domain.model.ChargerReservation;
+import com.spirosoft.ozebackend.chargers.domain.model.ChargerReservationId;
 import com.spirosoft.ozebackend.chargers.domain.model.ChargerReservationSummary;
 import com.spirosoft.ozebackend.chargers.domain.model.Reservation;
 import com.spirosoft.ozebackend.chargers.domain.model.ReservationStatus;
@@ -47,12 +48,35 @@ public class JpaChargerReservationStore implements ChargerReservationStore {
     }
 
     @Override
+    @Transactional
+    public boolean cancel(ChargerReservationId id, String reservedBy, Instant cancelledAt) {
+        if (id.wholeDay()) {
+            return entityManager.createQuery("""
+                    update Reservation r set r.status = :cancelled
+                    where r.id = :id and r.reservedBy = :owner
+                    """)
+                    .setParameter("cancelled", ReservationStatus.CANCELLED)
+                    .setParameter("id", id.value())
+                    .setParameter("owner", reservedBy)
+                    .executeUpdate() > 0;
+        }
+        return entityManager.createQuery("""
+                update ChargerReservationEntity r set r.cancelledAt = coalesce(r.cancelledAt, :cancelledAt)
+                where r.id = :id and r.reservedBy = :owner
+                """)
+                .setParameter("cancelledAt", cancelledAt)
+                .setParameter("id", id.value())
+                .setParameter("owner", reservedBy)
+                .executeUpdate() > 0;
+    }
+
+    @Override
     @Transactional(readOnly = true)
     public List<ChargerReservationSummary> find(Optional<String> reservedBy) {
         String owner = reservedBy.orElse(null);
         var timedBookings = entityManager.createQuery("""
                 select r from ChargerReservationEntity r join fetch r.charger
-                where (:owner is null or r.reservedBy = :owner)
+                where r.cancelledAt is null and (:owner is null or r.reservedBy = :owner)
                 """, ChargerReservationEntity.class)
                 .setParameter("owner", owner)
                 .getResultList();
@@ -77,14 +101,16 @@ public class JpaChargerReservationStore implements ChargerReservationStore {
         Charger charger = day.getCharger();
         ZoneId zone = ZoneId.of(charger.getTimeZone());
         var date = day.getAvailabilityDate();
-        return new ChargerReservationSummary("day-" + reservation.getId(), charger.getId(), charger.getName(),
+        return new ChargerReservationSummary(new ChargerReservationId(reservation.getId(), true).externalId(),
+                charger.getId(), charger.getName(),
                 date.atStartOfDay(zone).toInstant(), date.plusDays(1).atStartOfDay(zone).toInstant());
     }
 
     private boolean overlapsReservation(long chargerId, Instant startDate, Instant endDate) {
         return !entityManager.createQuery("""
                 select r.id from ChargerReservationEntity r
-                where r.charger.id = :chargerId and r.startDate < :endDate and r.endDate > :startDate
+                where r.charger.id = :chargerId and r.cancelledAt is null
+                and r.startDate < :endDate and r.endDate > :startDate
                 """, Long.class)
                 .setParameter("chargerId", chargerId)
                 .setParameter("startDate", startDate)

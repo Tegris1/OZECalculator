@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
-import { createReservation, fetchChargers, fetchMyReservations, fetchReservations, ReservationError } from '../api/chargerReservations';
+import { cancelReservation, createReservation, fetchChargers, fetchMyReservations, fetchReservations, ReservationError } from '../api/chargerReservations';
 import type { ChargerReservation, ReservationErrorCode } from '../api/chargerReservations';
 import { chargingDurations } from '../chargingDurations';
 import { formatters, messages } from '../i18n';
@@ -11,7 +11,8 @@ import './ChargerReservations.css';
 const DAYS_IN_WEEK = 7;
 const HOUR_IN_MS = 3_600_000;
 
-type Feedback = 'created' | 'invalidStart' | 'invalidDuration' | 'past' | ReservationErrorCode;
+type Feedback = 'created' | 'cancelled' | 'invalidStart' | 'invalidDuration' | 'past' | ReservationErrorCode;
+type PendingReservation = { kind: 'booking' } | { kind: 'cancellation'; id: string };
 type LoadResult<T> = { status: 'ready'; data: T } | { status: 'error'; code: ReservationErrorCode };
 type SessionProps = { language: Language; onSessionExpired: (token: string) => void };
 
@@ -55,7 +56,7 @@ export default function ChargerReservations({ language, token, onSessionExpired 
   const [revision, setRevision] = useState(0);
   const [week, setWeek] = useState(() => startOfWeek(Date.now()));
   const [feedback, setFeedback] = useState<Feedback | null>(null);
-  const [submitting, setSubmitting] = useState(false);
+  const [pending, setPending] = useState<PendingReservation | null>(null);
   const submission = useRef<AbortController | null>(null);
   const { result: catalog, retry: reloadCatalog } = useReservationData(fetchChargers);
   const { result: calendar, retry: reloadCalendar } = useReservationData(fetchReservations, revision);
@@ -63,6 +64,7 @@ export default function ChargerReservations({ language, token, onSessionExpired 
   const copy = text.reservations;
   const { calendarDay, clockTime, dateRange, hour } = formatters[language];
   const weekDays = Array.from({ length: DAYS_IN_WEEK }, (_, day) => week + day * DAY_IN_MS);
+  const submitting = pending !== null;
 
   useEffect(() => () => submission.current?.abort(), [token]);
 
@@ -87,27 +89,44 @@ export default function ChargerReservations({ language, token, onSessionExpired 
     }
 
     const end = start + duration * HOUR_IN_MS;
+    const saved = await changeReservation({ kind: 'booking' },
+      (accessToken, signal) => createReservation(chargerId, start, end, accessToken, signal));
+    if (saved) setWeek(startOfWeek(start));
+  }
+
+  function cancel(id: string) {
+    void changeReservation({ kind: 'cancellation', id },
+      (accessToken, signal) => cancelReservation(id, accessToken, signal));
+  }
+
+  async function changeReservation(
+    operation: PendingReservation,
+    send: (accessToken: string, signal: AbortSignal) => Promise<void>,
+  ): Promise<boolean> {
+    if (!token || submission.current) return false;
     const request = new AbortController();
     submission.current = request;
-    setSubmitting(true);
+    setPending(operation);
     setFeedback(null);
     try {
-      await createReservation(chargerId, start, end, token, request.signal);
-      if (request.signal.aborted) return;
-      setWeek(startOfWeek(start));
-      setFeedback('created');
+      await send(token, request.signal);
+      if (request.signal.aborted) return false;
+      setFeedback(operation.kind === 'booking' ? 'created' : 'cancelled');
       setRevision((value) => value + 1);
+      return true;
     } catch (error) {
-      if (request.signal.aborted) return;
+      if (request.signal.aborted) return false;
       const code = errorCode(error);
       setFeedback(code);
       if (code === 'sessionExpired') onSessionExpired(token);
       if (code === 'conflict') reloadCalendar();
       if (code === 'unknownCharger') reloadCatalog();
+      if (code === 'unknownReservation') setRevision((value) => value + 1);
+      return false;
     } finally {
       if (submission.current === request) {
         submission.current = null;
-        setSubmitting(false);
+        setPending(null);
       }
     }
   }
@@ -152,19 +171,22 @@ export default function ChargerReservations({ language, token, onSessionExpired 
                   </select>
                 </label>
                 <button type="submit" className="refresh-button reservation-submit" disabled={!token || submitting}>
-                  {submitting ? copy.booking : copy.create}
+                  {pending?.kind === 'booking' ? copy.booking : copy.create}
                 </button>
               </form>
             ))}
             {feedback && (
-              <p className="reservation-feedback" role={feedback === 'created' ? 'status' : 'alert'}>{copy[feedback]}</p>
+              <p className="reservation-feedback" role={feedback === 'created' || feedback === 'cancelled' ? 'status' : 'alert'}>
+                {copy[feedback]}
+              </p>
             )}
           </div>
 
           <section aria-labelledby="reservation-list-heading">
             <h3 id="reservation-list-heading">{copy.list}</h3>
             {token ? (
-              <MyReservations key={token} language={language} token={token} revision={revision} onSessionExpired={onSessionExpired} />
+              <MyReservations key={token} language={language} token={token} revision={revision}
+                onSessionExpired={onSessionExpired} pending={pending} onCancel={cancel} />
             ) : <p className="reservation-empty">{copy.signInToReserve}</p>}
           </section>
         </div>
@@ -218,7 +240,9 @@ export default function ChargerReservations({ language, token, onSessionExpired 
   );
 }
 
-function MyReservations({ language, token, revision, onSessionExpired }: SessionProps & { token: string; revision: number }) {
+function MyReservations({
+  language, token, revision, onSessionExpired, pending, onCancel,
+}: SessionProps & { token: string; revision: number; pending: PendingReservation | null; onCancel: (id: string) => void }) {
   const load = useCallback((signal: AbortSignal) => fetchMyReservations(token, signal), [token]);
   const { result, retry } = useReservationData(load, revision);
   const text = messages[language];
@@ -244,8 +268,15 @@ function MyReservations({ language, token, revision, onSessionExpired }: Session
     <ul className="reservation-list">
       {result.data.map(({ id, chargerName, start, end }) => (
         <li key={id}>
-          <strong>{chargerName}</strong>
-          <p>{slot.format(start)} – {slot.format(end)}</p>
+          <div>
+            <strong>{chargerName}</strong>
+            <p>{slot.format(start)} – {slot.format(end)}</p>
+          </div>
+          <button type="button" className="refresh-button" disabled={pending !== null}
+            aria-label={`${copy.cancel} · ${chargerName} · ${slot.format(start)}`}
+            onClick={() => onCancel(id)}>
+            {pending?.kind === 'cancellation' && pending.id === id ? copy.cancelling : copy.cancel}
+          </button>
         </li>
       ))}
     </ul>

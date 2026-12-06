@@ -64,6 +64,32 @@ test('creates a six-hour reservation with the bearer token and refreshes both vi
   expect(bookedDays[1]).toHaveTextContent('00:00 – 04:30');
 });
 
+test('cancels a personal reservation and refreshes the list and calendar', async () => {
+  const cancel = vi.fn<(id: string, authorization: string | null) => void>();
+  let cancelled = false;
+  server.use(
+    http.delete('/api/chargers/reservations/:id', ({ params, request }) => {
+      cancel(String(params.id), request.headers.get('authorization'));
+      cancelled = true;
+      return new HttpResponse(null, { status: 204 });
+    }),
+    http.get('/api/chargers/reservations', () => HttpResponse.json(cancelled ? [] : [booking])),
+    http.get('/api/chargers/reservations/mine', () => HttpResponse.json(cancelled ? [] : [booking])),
+  );
+  const user = userEvent.setup();
+  render(<ChargerReservations language="en" token={token} onSessionExpired={vi.fn()} />);
+
+  const list = within(screen.getByRole('region', { name: 'My reservations' }));
+  const calendar = within(screen.getByRole('region', { name: 'Reservation calendar' }));
+  expect(await calendar.findAllByText('Riverside')).toHaveLength(2);
+  await user.click(await list.findByRole('button', { name: /Cancel reservation · Riverside/ }));
+
+  expect(cancel).toHaveBeenCalledExactlyOnceWith(booking.id, `Bearer ${token}`);
+  expect(await screen.findByText('Reservation cancelled.')).toHaveAttribute('role', 'status');
+  expect(await list.findByText('You have no reservations yet.')).toBeVisible();
+  expect(calendar.queryByText('Riverside')).not.toBeInTheDocument();
+});
+
 test('reports server conflicts and reloads the public calendar', async () => {
   let conflict = false;
   server.use(

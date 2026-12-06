@@ -2,7 +2,8 @@ export type Charger = { id: number; name: string; timeZone: string };
 export type ChargerReservation = { id: string; chargerId: number; chargerName: string; start: number; end: number };
 
 export type ReservationErrorCode =
-  | 'sessionExpired' | 'invalidDates' | 'unknownCharger' | 'conflict' | 'unavailable' | 'invalidResponse';
+  | 'sessionExpired' | 'invalidDates' | 'unknownCharger' | 'unknownReservation'
+  | 'conflict' | 'unavailable' | 'invalidResponse';
 
 export class ReservationError extends Error {
   readonly code: ReservationErrorCode;
@@ -25,7 +26,7 @@ async function request(path: string, options: RequestInit) {
       case 401:
       case 403: throw new ReservationError('sessionExpired');
       case 400: throw new ReservationError('invalidDates');
-      case 404: throw new ReservationError('unknownCharger');
+      case 404: throw new ReservationError(options.method === 'DELETE' ? 'unknownReservation' : 'unknownCharger');
       case 409: throw new ReservationError('conflict');
       default: throw new ReservationError('unavailable');
     }
@@ -87,4 +88,11 @@ export async function createReservation(chargerId: number, start: number, end: n
     signal,
   });
   if (response.status !== 201) throw new ReservationError('invalidResponse');
+}
+
+export async function cancelReservation(id: string, token: string, signal: AbortSignal) {
+  const response = await request(`${reservationPath}/${encodeURIComponent(id)}`, {
+    method: 'DELETE', headers: { Authorization: `Bearer ${token}` }, signal,
+  });
+  if (response.status !== 204) throw new ReservationError('invalidResponse');
 }

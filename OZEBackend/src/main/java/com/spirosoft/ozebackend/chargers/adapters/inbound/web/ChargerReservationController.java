@@ -1,6 +1,7 @@
 package com.spirosoft.ozebackend.chargers.adapters.inbound.web;
 
 import com.spirosoft.ozebackend.chargers.application.ReservationRejectedException;
+import com.spirosoft.ozebackend.chargers.application.port.inbound.CancelChargerReservation;
 import com.spirosoft.ozebackend.chargers.application.port.inbound.FindChargerReservations;
 import com.spirosoft.ozebackend.chargers.application.port.inbound.ReserveCharger;
 import com.spirosoft.ozebackend.chargers.domain.model.ChargerReservation;
@@ -11,6 +12,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -31,6 +33,7 @@ import java.util.Optional;
 public class ChargerReservationController {
     private final ReserveCharger reservations;
     private final FindChargerReservations reservationQueries;
+    private final CancelChargerReservation cancellations;
 
     @GetMapping("/reservations")
     public List<ChargerReservationSummary> allReservations() {
@@ -41,6 +44,14 @@ public class ChargerReservationController {
     public ResponseEntity<List<ChargerReservationSummary>> myReservations(Principal principal) {
         return ResponseEntity.ok().cacheControl(CacheControl.noStore())
                 .body(reservationQueries.find(Optional.of(principal.getName())));
+    }
+
+    @DeleteMapping("/reservations/{reservationId}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void cancel(@PathVariable("reservationId") String reservationId, Principal principal) {
+        if (!cancellations.cancel(reservationId, principal.getName())) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Reservation not found.");
+        }
     }
 
     @PostMapping("/{chargerId}/reservations")

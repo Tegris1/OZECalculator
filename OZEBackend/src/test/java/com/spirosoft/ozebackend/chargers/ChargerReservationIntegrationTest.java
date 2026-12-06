@@ -10,17 +10,22 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.test.context.bean.override.convention.TestBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
 import java.util.UUID;
 
 import static org.hamcrest.Matchers.contains;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
@@ -31,6 +36,13 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @AutoConfigureMockMvc
 @Transactional
 class ChargerReservationIntegrationTest {
+    @TestBean
+    private Clock clock;
+
+    static Clock clock() {
+        return Clock.fixed(Instant.parse("2030-07-14T00:00:00Z"), ZoneOffset.UTC);
+    }
+
     @Autowired
     private MockMvc mvc;
 
@@ -94,7 +106,7 @@ class ChargerReservationIntegrationTest {
     void acceptsAdjacentBookingsAndRejectsAnOverlap() throws Exception {
         reserve(chargerId, "2030-07-14T10:00:00Z", "2030-07-14T12:00:00Z").andExpect(status().isCreated());
         reserve(chargerId, "2030-07-14T12:00:00Z", "2030-07-14T13:00:00Z").andExpect(status().isCreated());
-        reserve(chargerId, "2030-07-14T11:00:00Z", "2030-07-14T12:30:00Z").andExpect(status().isConflict());
+        reserve(chargerId, "2030-07-14T11:00:00Z", "2030-07-14T13:00:00Z").andExpect(status().isConflict());
     }
 
     @Test
@@ -111,6 +123,54 @@ class ChargerReservationIntegrationTest {
     void rejectsInvalidDatesAndAnUnknownCharger() throws Exception {
         reserve(chargerId, "2030-07-14T12:00:00Z", "2030-07-14T11:00:00Z").andExpect(status().isBadRequest());
         reserve(0, "2030-07-14T10:00:00Z", "2030-07-14T11:00:00Z").andExpect(status().isNotFound());
+    }
+
+    @Test
+    void enforcesFutureStartAndWholeHourDurations() throws Exception {
+        reserve(chargerId, "2030-07-13T23:30:00Z", "2030-07-14T00:30:00Z").andExpect(status().isBadRequest());
+        reserve(chargerId, "2030-07-14T10:00:00Z", "2030-07-14T10:30:00Z").andExpect(status().isBadRequest());
+        reserve(chargerId, "2030-07-14T10:00:00Z", "2030-07-14T11:30:00Z").andExpect(status().isBadRequest());
+        reserve(chargerId, "2030-07-14T10:00:00Z", "2030-07-14T17:00:00Z").andExpect(status().isBadRequest());
+        reserve(chargerId, "2030-07-14T10:00:00Z", "2030-07-14T16:00:01Z").andExpect(status().isBadRequest());
+        assertEquals(0L, jdbc.sql("SELECT COUNT(*) FROM charger_reservations WHERE charger_id = :id")
+                .param("id", chargerId).query(Long.class).single());
+    }
+
+    @Test
+    void onlyTheOwnerCanCancelAndTheSlotCanBeRebooked() throws Exception {
+        String start = "2030-07-14T10:00:00Z";
+        String end = "2030-07-14T11:00:00Z";
+        reserve(chargerId, start, end).andExpect(status().isCreated());
+        long reservationId = jdbc.sql("SELECT id FROM charger_reservations WHERE charger_id = :id")
+                .param("id", chargerId).query(Long.class).single();
+        String otherEmail = "charger-test-" + UUID.randomUUID() + "@example.com";
+        registration.register("Other rider", otherEmail, "test-password");
+        String otherToken = tokens.issue(otherEmail);
+
+        mvc.perform(delete("/api/chargers/reservations/{id}", reservationId)).andExpect(status().isUnauthorized());
+        cancelAs(otherToken, Long.toString(reservationId)).andExpect(status().isNotFound());
+        reserveAs(otherToken, chargerId, start, end).andExpect(status().isConflict());
+        cancelAs(token, Long.toString(reservationId)).andExpect(status().isNoContent());
+        cancelAs(token, Long.toString(reservationId)).andExpect(status().isNoContent());
+
+        mvc.perform(get("/api/chargers/reservations"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[?(@.chargerId == %d)]".formatted(chargerId)).isEmpty());
+        mvc.perform(get("/api/chargers/reservations/mine").header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
+                .andExpect(status().isOk()).andExpect(jsonPath("$").isEmpty());
+        assertTrue(jdbc.sql("SELECT cancelled_at IS NOT NULL FROM charger_reservations WHERE id = :id")
+                .param("id", reservationId).query(Boolean.class).single());
+        reserveAs(otherToken, chargerId, start, end).andExpect(status().isCreated());
+    }
+
+    @Test
+    void cancelsAnOwnedWholeDayBookingAndReopensTheDay() throws Exception {
+        long bookingId = addWholeDayReservation(LocalDate.of(2030, 7, 16), email, "CONFIRMED");
+        cancelAs(token, "day-" + bookingId).andExpect(status().isNoContent());
+        mvc.perform(get("/api/chargers/reservations"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[?(@.chargerId == %d)]".formatted(chargerId)).isEmpty());
+        reserve(chargerId, "2030-07-16T10:00:00Z", "2030-07-16T11:00:00Z").andExpect(status().isCreated());
     }
 
     @Test
@@ -146,11 +206,13 @@ class ChargerReservationIntegrationTest {
                 .andExpect(jsonPath("$[*].startDate").value(contains("2030-07-14T11:00:00Z")));
     }
 
-    private void addWholeDayReservation(LocalDate date, String owner, String status) {
-        jdbc.sql("""
+    private long addWholeDayReservation(LocalDate date, String owner, String status) {
+        return jdbc.sql("""
                 INSERT INTO reservations (charger_day_id, reserved_by, created_at, status)
                 VALUES (:dayId, :owner, CURRENT_TIMESTAMP, :status)
-                """).param("dayId", addDay(date, true)).param("owner", owner).param("status", status).update();
+                RETURNING id
+                """).param("dayId", addDay(date, true)).param("owner", owner).param("status", status)
+                .query(Long.class).single();
     }
 
     private long addDay(LocalDate date, boolean open) {
@@ -169,6 +231,11 @@ class ChargerReservationIntegrationTest {
         return mvc.perform(post("/api/chargers/{id}/reservations", id)
                 .header(HttpHeaders.AUTHORIZATION, "Bearer " + bearerToken)
                 .contentType(MediaType.APPLICATION_JSON).content(body(start, end)));
+    }
+
+    private ResultActions cancelAs(String bearerToken, String id) throws Exception {
+        return mvc.perform(delete("/api/chargers/reservations/{id}", id)
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + bearerToken));
     }
 
     private String body(String start, String end) {
