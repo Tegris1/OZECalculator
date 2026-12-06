@@ -41,16 +41,6 @@
 
 .chart-period { margin: 0.4rem 0 0; color: var(--text-muted); font-size: 0.95rem; }
 
-.time-zone {
-  flex: none;
-  font-size: 0.875rem;
-  font-weight: 560;
-  background: color-mix(in srgb, var(--surface-muted) 94%, transparent);
-  color: var(--text-muted);
-  border-radius: 1rem;
-  padding: 0.34rem 0.68rem;
-}
-
 .chart-card .chart-error { color: #8d393e; }
 
 @media (max-width: 48rem) {

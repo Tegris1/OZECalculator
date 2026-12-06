@@ -135,7 +135,6 @@ export default function ChargerReservations({ language, token, onSessionExpired 
     <section id="reservations" className="chart-card reservation-card" aria-labelledby="reservations-heading">
       <header className="card-heading">
         <h2 id="reservations-heading">{copy.heading}</h2>
-        <span className="time-zone">{text.londonTime}</span>
       </header>
 
       <div className="reservation-content">
